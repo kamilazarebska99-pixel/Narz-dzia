@@ -1,0 +1,17 @@
+{
+  "name": "Narzędzia",
+  "short_name": "Narzędzia",
+  "start_url": "/Narz-dzia/",
+  "scope": "/Narz-dzia/",
+  "display": "standalone",
+  "background_color": "#f6f6f3",
+  "theme_color": "#f6f6f3",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2323c410'/%3E%3Cpath d='M42 18a10 10 0 0 0-12 12l-13 13a4 4 0 0 0 6 6l13-13a10 10 0 0 0 12-12l-5 5-4-6z' fill='white'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
