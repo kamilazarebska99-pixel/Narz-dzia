@@ -591,11 +591,18 @@
     }
 
     function handleQrCode(code) {
-      const found = db.narzedzia.find(t => (t.kodQr || '').trim().toLowerCase() === code.toLowerCase());
+      const cleanCode = String(code || '').trim();
+      if (!cleanCode) return;
+
+      const found = db.narzedzia.find(
+        t => (t.kodQr || '').trim().toLowerCase() === cleanCode.toLowerCase()
+      );
+
       if (found) {
         openToolDetail(found.id);
       } else {
-        openNewToolForm(code);
+        showToast('Nowy kod QR — uzupełnij dane narzędzia');
+        openNewToolForm(cleanCode);
       }
     }
 
