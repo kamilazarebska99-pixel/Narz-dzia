@@ -199,7 +199,7 @@
     // ======= KONFIGURACJA SUPABASE + CACHE (localStorage) =======
     const STORAGE_KEY = 'narzedzia_app_data_v1';
     const SUPABASE_URL = 'https://zntbxoqiaxibsirdfqbo.supabase.co'
-    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_YnyFGomBWHHSclzhZLMq7w_meaY7w9X';
+    const SUPABASE_PUBLISHABLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpudGJ4b3FpYXhpYnNpcmRmcWJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NjQ2ODcsImV4cCI6MjExMzU0MDY4N30.rHXWgZyiNZDKt91U7_l_2UF0b1mmr22WWgoexgY0H-k';
 
     const STATUSES = ['Sprawny', 'Do naprawy', 'W naprawie', 'Reklamacja', 'Likwidacja'];
     const SERWIS_STATUSES = ['Do naprawy', 'W naprawie', 'Reklamacja'];
@@ -828,6 +828,7 @@
     }
 
     // ======= FORMULARZ: NOWE NARZĘDZIE =======
+// ======= FORMULARZ: NOWE NARZĘDZIE =======
     function openNewToolForm(prefilledKod = '') {
       const rodzajeOpts = db.rodzaje_narzedzi
         .map(r => `<option value="${esc(r.nazwaRodzaju)}">${esc(r.nazwaRodzaju)}</option>`)
@@ -857,10 +858,14 @@
             </div>
             <div>
               <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Rodzaj *</label>
-              <select id="nt-rodzaj" class="input-field" required>
+              <select id="nt-rodzaj" class="input-field" required onchange="toggleNewToolType()">
                 <option value="">Wybierz rodzaj</option>
                 ${rodzajeOpts}
+                <option value="__new__">＋ Dodaj nowy rodzaj...</option>
               </select>
+              <div id="nt-rodzaj-new-box" class="mt-2 hidden">
+                <input id="nt-rodzaj-new" class="input-field" placeholder="Wpisz nazwę nowego rodzaju, np. Młotowiertarka" />
+              </div>
             </div>
             <div>
               <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Pracownik / Lokalizacja</label>
@@ -910,6 +915,16 @@
       `;
     }
 
+    function toggleNewToolType() {
+      const sel = document.getElementById('nt-rodzaj');
+      const box = document.getElementById('nt-rodzaj-new-box');
+      const input = document.getElementById('nt-rodzaj-new');
+      const isNew = sel.value === '__new__';
+      box.classList.toggle('hidden', !isNew);
+      input.required = isNew;
+      if (isNew) input.focus();
+    }
+
     function toggleNewToolLiq() {
       const val = document.getElementById('nt-status').value;
       document.getElementById('nt-liq-box').classList.toggle('hidden', val !== 'Likwidacja');
@@ -920,7 +935,29 @@
       const status = document.getElementById('nt-status').value;
       const isLiq = status === 'Likwidacja';
       const kodQr = document.getElementById('nt-qr').value.trim();
-      const rodzajNazwa = document.getElementById('nt-rodzaj').value;
+
+      const rawRodzaj = document.getElementById('nt-rodzaj').value;
+      let rodzajNazwa = rawRodzaj;
+      let newTypeRow = null;
+
+      if (rawRodzaj === '__new__') {
+        const customName = (document.getElementById('nt-rodzaj-new')?.value || '').trim();
+        if (!customName) {
+          showToast('Wpisz nazwę nowego rodzaju');
+          return;
+        }
+        const existing = db.rodzaje_narzedzi.find(
+          r => (r.nazwaRodzaju || '').trim().toLowerCase() === customName.toLowerCase()
+        );
+        if (existing) {
+          rodzajNazwa = existing.nazwaRodzaju;
+        } else {
+          newTypeRow = { id: uid('r'), nazwaRodzaju: customName };
+          db.rodzaje_narzedzi.push(newTypeRow);
+          rodzajNazwa = customName;
+        }
+      }
+
       const pracownik = isLiq ? 'Magazyn' : (document.getElementById('nt-prac').value || 'Magazyn');
       const dataZakupu = document.getElementById('nt-data').value || null;
       const powod = isLiq ? document.getElementById('nt-powod').value : null;
@@ -952,7 +989,10 @@
       closeModal();
       render();
       try {
-        if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(item));
+        if (isSupabaseConfigured()) {
+          if (newTypeRow) await sbUpsert('rodzaje_narzedzi', toSnakeRodzaj(newTypeRow));
+          await sbUpsert('narzedzia', toSnakeNarzedzie(item));
+        }
         await logEvent(kodQr, isLiq ? 'Likwidacja' : 'Wydanie', pracownik, status, uwagiLik);
         syncStatus = 'synced';
         showToast('Dodano narzędzie: ' + kodQr);
