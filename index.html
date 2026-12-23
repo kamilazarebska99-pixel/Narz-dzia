@@ -228,12 +228,6 @@
   }
   return headers;
 }
-      return {
-        'apikey': SUPABASE_PUBLISHABLE_KEY,
-        'Authorization': 'Bearer ' + SUPABASE_PUBLISHABLE_KEY,
-        'Content-Type': 'application/json',
-        ...extra
-    }
 
     function toSnakeNarzedzie(t) {
       return {
