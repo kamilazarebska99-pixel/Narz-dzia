@@ -217,7 +217,7 @@
       return Boolean(SUPABASE_URL && !SUPABASE_URL.includes('TWOJ-PROJEKT') && SUPABASE_PUBLISHABLE_KEY);
     }
 
-   function sbHeaders(extra = {}) {
+ function sbHeaders(extra = {}) {
   const headers = {
     'apikey': SUPABASE_PUBLISHABLE_KEY,
     'Content-Type': 'application/json',
@@ -227,7 +227,7 @@
     headers['Authorization'] = 'Bearer ' + SUPABASE_PUBLISHABLE_KEY;
   }
   return headers;
-}}) {
+}
       return {
         'apikey': SUPABASE_PUBLISHABLE_KEY,
         'Authorization': 'Bearer ' + SUPABASE_PUBLISHABLE_KEY,
