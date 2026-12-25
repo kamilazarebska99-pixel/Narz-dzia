@@ -142,6 +142,7 @@
 
     const STATUSES = ['Sprawny', 'Do weryfikacji', 'Do naprawy', 'W naprawie', 'Reklamacja', 'Likwidacja'];
     const SERWIS_STATUSES = ['Do weryfikacji', 'Do naprawy', 'W naprawie', 'Reklamacja'];
+    const REPAIR_WARN_STATUSES = ['Do naprawy', 'W naprawie', 'Reklamacja'];
     const PRZYJECIE_STANY = ['Sprawny', 'Do weryfikacji', 'Do naprawy'];
     const POWODY = ['Zwrot pieniędzy', 'Utylizacja', 'Zagubienie'];
     const FIRMY = ['C.I.B. OBACZ', 'PDK-INSTALACJE Sp. z o.o.', 'PDK Sp. z o.o.'];
@@ -172,6 +173,16 @@
       if (!iso) return '____.____.2026';
       const [y, m, d] = String(iso).split('-');
       return (d && m && y) ? `${d}.${m}.${y}` : iso;
+    }
+
+    function formatReturnDate(val) {
+      if (!val || val === '-') return '-';
+      if (String(val).toLowerCase() === 'nieokreślony') return 'nieokreślony';
+      return formatDateDot(val) + ' r.';
+    }
+
+    function isInWarehouse(tool) {
+      return (tool.aktualnyPracownik || 'Magazyn') === 'Magazyn';
     }
 
     function nextDocNumber(prefix, dateISO) {
@@ -434,7 +445,7 @@
               <td>${esc(it.nrSeryjny || '—')}</td>
               <td>${esc(it.kodQr || it.nrWewnetrzny || '—')}</td>
               <td style="text-align:center;">1</td>
-              <td>${st === 'Nowy' ? '☑' : '☐'} Nowy &nbsp; ${st === 'Sprawny' ? '☑' : '☐'} Sprawny &nbsp; ${st === 'Do weryfikacji' ? '☑' : '☐'} Do weryfikacji</td>
+              <td>${st === 'Sprawny' ? '☑' : '☐'} Sprawny &nbsp; ${st === 'Do weryfikacji' ? '☑' : '☐'} Do weryfikacji &nbsp; ${st === 'Do naprawy' ? '☑' : '☐'} Do naprawy</td>
             </tr>
           `;
         }).join('');
@@ -443,7 +454,7 @@
           <div class="doc-sheet">
             <div style="text-align:center;border-bottom:2px solid #111827;padding-bottom:8px;margin-bottom:10px;">
               <div style="font-size:16px;font-weight:700;">PROTOKÓŁ PRZYJĘCIA WEWNĘTRZNEGO NARZĘDZIA / SPRZĘTU</div>
-              <div style="font-size:11px;color:#4b5563;">Ewidencja magazynowa / wydanie służbowe / kontrola stanu technicznego</div>
+              <div style="font-size:11px;color:#4b5563;">Zwrot do magazynu / ewidencja magazynowa / kontrola stanu technicznego</div>
             </div>
             <table style="margin-bottom:10px;">
               <tr>
@@ -457,8 +468,7 @@
               <table>
                 <tr><td style="width:32%;"><strong>Jednostka / Firma:</strong></td><td>${companyBlock}</td></tr>
                 <tr><td><strong>Osoba przekazująca:</strong></td><td>${esc(doc.party || '—')}</td></tr>
-                <tr><td><strong>Osoba przyjmująca:</strong></td><td>${esc(doc.receiver || '—')}</td></tr>
-                <tr><td><strong>Stanowisko:</strong></td><td>${esc(doc.stanowisko || '—')}</td></tr>
+                <tr><td><strong>Osoba przyjmująca:</strong></td><td>${esc(doc.receiver || 'Magazynier')}</td></tr>
               </table>
             </div>
             <div class="doc-box">
@@ -474,21 +484,11 @@
             </div>
             ${accessoriesBlock}
             <div class="doc-box">
-              <div style="font-weight:700;margin-bottom:4px;">4. Uwagi i zastrzeżenia (np. rysy, braki, data ważności kalibracji)</div>
+              <div style="font-weight:700;margin-bottom:4px;">4. Uwagi i zastrzeżenia (np. rysy, braki, usterki)</div>
               <div style="min-height:42px;white-space:pre-wrap;">${esc(doc.uwagi || '')}</div>
             </div>
-            <div class="doc-box">
-              <div style="font-weight:700;margin-bottom:4px;">5. Oświadczenie przyjmującego</div>
-              <p style="margin:0 0 4px;">Oświadczam, że przyjmuję wymienione narzędzie do użytkowania służbowego, zapoznałem(-am) się z jego stanem technicznym oraz zobowiązuję się do:</p>
-              <ol style="margin:0;padding-left:18px;">
-                <li>Użytkowania sprzętu zgodnie z przeznaczeniem, instrukcją obsługi oraz przepisami BHP.</li>
-                <li>Zabezpieczenia narzędzia przed kradzieżą, zgubieniem i zniszczeniem (w tym w trakcie transportu).</li>
-                <li>Niezwłocznego zgłoszenia usterki, awarii lub zdarzenia losowego osobie odpowiedzialnej za gospodarkę narzędziową.</li>
-                <li>Zwrotu lub rozliczenia sprzętu na wezwanie pracodawcy / przy zakończeniu pracy na danym obiekcie.</li>
-              </ol>
-            </div>
             <div class="doc-box" style="margin-bottom:0;">
-              <div style="font-weight:700;margin-bottom:8px;">6. Podpisy i ewidencja</div>
+              <div style="font-weight:700;margin-bottom:8px;">5. Podpisy i ewidencja</div>
               <table>
                 <tr>
                   <td style="width:50%;height:58px;">Przekazał (data i podpis):<br><span style="color:#6b7280;">${esc(doc.party || '')}</span></td>
@@ -501,9 +501,77 @@
         `;
       }
 
+      if (doc.type === 'WZ_SERWIS') {
+        const it = items[0] || {};
+        const tryb = doc.trybSerwisu || it.status || 'W naprawie';
+        return `
+          <div class="doc-sheet">
+            <div style="text-align:center;border-bottom:2px solid #96580c;padding-bottom:8px;margin-bottom:10px;">
+              <div style="font-size:16px;font-weight:700;color:#96580c;">PROTOKÓŁ WYDANIA ZEWNĘTRZNEGO DO NAPRAWY / REKLAMACJI</div>
+              <div style="font-size:11px;color:#4b5563;">Przekazanie sprzętu do serwisu, gwaranta lub punktu naprawy</div>
+            </div>
+            <table style="margin-bottom:10px;">
+              <tr>
+                <td><strong>Nr dokumentu:</strong> ${esc(doc.number)}</td>
+                <td><strong>Data wydania:</strong> ${esc(formatDateDot(doc.date))} r.</td>
+                <td><strong>Planowany termin zwrotu:</strong> ${esc(formatReturnDate(doc.returnDate))}</td>
+              </tr>
+            </table>
+            <div class="doc-box">
+              <div style="font-weight:700;margin-bottom:4px;">1. Dane zlecającego i serwisu</div>
+              <table>
+                <tr><td style="width:32%;"><strong>Zlecający (Firma):</strong></td><td>${companyBlock}</td></tr>
+                <tr><td><strong>Tryb zgłoszenia:</strong></td><td>${tryb === 'Reklamacja' ? '☑' : '☐'} Reklamacja / Gwarancja &nbsp;&nbsp; ${tryb === 'W naprawie' ? '☑' : '☐'} Naprawa serwisowa</td></tr>
+                <tr><td><strong>Serwis / Gwarant / Odbiorca:</strong></td><td>${esc(doc.party || '—')}</td></tr>
+                <tr><td><strong>Osoba wydająca:</strong></td><td>${esc(doc.issuer || '—')}</td></tr>
+              </table>
+            </div>
+            <div class="doc-box">
+              <div style="font-weight:700;margin-bottom:6px;">2. Dane sprzętu przekazywanego do serwisu</div>
+              <table>
+                <thead>
+                  <tr style="background:#f3f4f6;">
+                    <th>Lp.</th><th>Nazwa narzędzia / model</th><th>Numer seryjny / fabryczny</th><th>Nr inwentarzowy / kod QR</th><th>Data zakupu / Nr FV</th><th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td style="text-align:center;">1.</td>
+                    <td>${esc(it.rodzajNazwa || '—')}</td>
+                    <td>${esc(it.nrSeryjny || '—')}</td>
+                    <td>${esc(it.kodQr || it.nrWewnetrzny || '—')}</td>
+                    <td>${esc(it.dataZakupu ? formatDateDot(it.dataZakupu) : '—')}<br>${esc(it.nrFaktury || '—')}</td>
+                    <td><strong>${esc(tryb)}</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            ${accessoriesBlock}
+            <div class="doc-box">
+              <div style="font-weight:700;margin-bottom:4px;">4. Opis usterki / powód reklamacji / żądanie</div>
+              <div style="min-height:54px;white-space:pre-wrap;">${esc(doc.uwagi || '')}</div>
+            </div>
+            <div class="doc-box">
+              <div style="font-weight:700;margin-bottom:4px;">5. Warunki przekazania do serwisu</div>
+              <p style="margin:0;">Serwis / Odbiorca potwierdza przyjęcie wymienionego sprzętu wraz z zaznaczonymi akcesoriami. Wszelkie koszty naprawy odpłatnej wymagają wcześniejszej akceptacji Zlecającego. Po zakończeniu obsługi sprzęt podlega zwrotowi wraz z kartą naprawy / ekspertyzą.</p>
+            </div>
+            <div class="doc-box" style="margin-bottom:0;">
+              <div style="font-weight:700;margin-bottom:8px;">6. Podpisy i ewidencja</div>
+              <table>
+                <tr>
+                  <td style="width:50%;height:58px;">Wydał do serwisu (data i podpis):<br><span style="color:#6b7280;">${esc(doc.issuer || '')}</span></td>
+                  <td style="width:50%;height:58px;">Przyjął serwis / kurier (data, podpis / pieczęć):<br><span style="color:#6b7280;">${esc(doc.party || '')}</span></td>
+                </tr>
+                <tr><td colspan="2">Odnotowano w ewidencji (QR / system): &nbsp; ☑ TAK &nbsp; ☐ NIE</td></tr>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
       if (doc.type === 'WZ') {
         const rows = items.map((it, i) => {
-          const isRepair = ['Do naprawy', 'W naprawie', 'Reklamacja'].includes(it.status);
+          const isRepair = REPAIR_WARN_STATUSES.includes(it.status);
           return `
             <tr>
               <td style="text-align:center;">${i + 1}.</td>
@@ -520,13 +588,13 @@
           <div class="doc-sheet">
             <div style="text-align:center;border-bottom:2px solid #111827;padding-bottom:8px;margin-bottom:10px;">
               <div style="font-size:16px;font-weight:700;">PROTOKÓŁ WYDANIA ZEWNĘTRZNEGO NARZĘDZIA / SPRZĘTU</div>
-              <div style="font-size:11px;color:#4b5563;">Wydanie dla pracownika / serwisu / wypożyczenie</div>
+              <div style="font-size:11px;color:#4b5563;">Wydanie dla pracownika / wypożyczenie</div>
             </div>
             <table style="margin-bottom:10px;">
               <tr>
                 <td><strong>Nr dokumentu:</strong> ${esc(doc.number)}</td>
                 <td><strong>Data wydania:</strong> ${esc(formatDateDot(doc.date))} r.</td>
-                <td><strong>Planowany termin zwrotu:</strong> ${esc(doc.returnDate ? formatDateDot(doc.returnDate) + ' r.' : '____.____.2026 r.')}</td>
+                <td><strong>Planowany termin zwrotu:</strong> ${esc(formatReturnDate(doc.returnDate))}</td>
               </tr>
             </table>
             <div class="doc-box">
@@ -773,11 +841,11 @@
               ${docs.map((d, idx) => `
                 <div class="panel overflow-hidden">
                   <div class="px-3 py-2 text-xs font-semibold flex justify-between" style="background:var(--inset)">
-                    <span>${esc(d.type)} · ${esc(d.firma)}</span>
+                    <span>${esc(d.type === 'WZ_SERWIS' ? 'WZ SERWIS' : d.type)} · ${esc(d.firma)}</span>
                     <span>${esc(d.number)}</span>
                   </div>
                   <div class="p-3 space-y-2 border-b" style="border-color:var(--border)">
-                    <label class="text-xs font-semibold block" style="color:var(--secondary)">Ręczne uzupełnienie (uwagi / opis)</label>
+                    <label class="text-xs font-semibold block" style="color:var(--secondary)">${d.type === 'WZ_SERWIS' ? 'Opis usterki / powód reklamacji' : 'Ręczne uzupełnienie (uwagi / opis)'}</label>
                     <textarea rows="2" class="input-field !text-sm" oninput="updateDocNotes(${idx}, this.value)">${esc(d.uwagi || '')}</textarea>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                       <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${d.accessories?.walizka ? 'checked' : ''} onchange="updateDocAcc(${idx}, 'walizka', this.checked)" /> Walizka</label>
@@ -855,9 +923,31 @@
       }
     }
 
+    function toggleWzIndefinite(checkboxId, inputId) {
+      const cb = document.getElementById(checkboxId);
+      const inp = document.getElementById(inputId);
+      if (!cb || !inp) return;
+      inp.disabled = cb.checked;
+      if (cb.checked) inp.value = '';
+    }
+
     function openBatchIssueModal() {
       const selected = db.narzedzia.filter(t => state.selectedIds.includes(t.id) && t.status !== 'Likwidacja');
       if (!selected.length) { showToast('Zaznacz przynajmniej jedno narzędzie'); return; }
+
+      const alreadyIssued = selected.filter(t => !isInWarehouse(t));
+      if (alreadyIssued.length > 0) {
+        showToast(`Blokada WZ: ${alreadyIssued[0].kodQr} nie zostało jeszcze zwrócone (jest u: ${alreadyIssued[0].aktualnyPracownik}).`);
+        return;
+      }
+
+      const damaged = selected.filter(t => REPAIR_WARN_STATUSES.includes(t.status));
+      const warnHtml = damaged.length ? `
+        <div class="p-3 rounded-lg text-xs font-medium" style="background:var(--warning-bg);color:var(--warning-ink)">
+          ⚠️ Uwaga: wśród zaznaczonych narzędzi ${damaged.length === 1 ? 'jest sprzęt' : 'są sprzęty'} w statusie wymagającym naprawy/serwisu: <strong>${damaged.map(t => `${esc(t.kodQr)} (${esc(t.status)})`).join(', ')}</strong>.
+        </div>
+      ` : '';
+
       const empOpts = db.pracownicy.filter(p => p.imieNazwisko !== 'Magazyn')
         .map(p => `<option value="${esc(p.imieNazwisko)}">${esc(p.imieNazwisko)}</option>`).join('');
       const companies = [...new Set(selected.map(t => t.firma || DEFAULT_FIRMA))];
@@ -866,10 +956,17 @@
         <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
           <form class="drawer-panel space-y-4" onsubmit="submitBatchIssue(event)">
             <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Zbiorcze wydanie (WZ)</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div>
+            ${warnHtml}
             <p class="text-xs" style="color:var(--secondary)">Powstanie <strong>${companies.length}</strong> dokument(ów) WZ wg firmy: ${companies.map(f => `<span class="badge badge-neutral ml-1">${esc(f)}</span>`).join('')}</p>
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data wydania</label><input id="wz-date" type="date" class="input-field" value="${todayISO()}" required /></div>
-              <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Planowany zwrot</label><input id="wz-return" type="date" class="input-field" /></div>
+              <div>
+                <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Planowany zwrot</label>
+                <input id="wz-return" type="date" class="input-field" />
+                <label class="flex items-center gap-1.5 text-xs mt-1.5 cursor-pointer" style="color:var(--secondary)">
+                  <input id="wz-return-indef" type="checkbox" onchange="toggleWzIndefinite('wz-return-indef','wz-return')" /> Nieokreślony / "-"
+                </label>
+              </div>
             </div>
             <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Osoba odbierająca *</label><select id="batch-emp" class="input-field" required>${empOpts || '<option value="">Brak pracowników</option>'}</select></div>
             <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Osoba wydająca</label><input id="wz-issuer" class="input-field" placeholder="np. Magazynier" /></div>
@@ -883,10 +980,14 @@
       e.preventDefault();
       const emp = document.getElementById('batch-emp')?.value; if (!emp) return;
       const date = document.getElementById('wz-date')?.value || todayISO();
-      const returnDate = document.getElementById('wz-return')?.value || '';
+      const isIndef = Boolean(document.getElementById('wz-return-indef')?.checked);
+      const returnDate = isIndef ? '-' : (document.getElementById('wz-return')?.value || '-');
       const issuer = (document.getElementById('wz-issuer')?.value || '').trim();
-      const selected = db.narzedzia.filter(t => state.selectedIds.includes(t.id) && t.status !== 'Likwidacja');
-      if (!selected.length) return;
+      const selected = db.narzedzia.filter(t => state.selectedIds.includes(t.id) && t.status !== 'Likwidacja' && isInWarehouse(t));
+      if (!selected.length) { showToast('Brak narzędzi na magazynie do wydania'); return; }
+
+      const damaged = selected.filter(t => REPAIR_WARN_STATUSES.includes(t.status));
+      if (damaged.length && !confirm(`Uwaga! Wydajesz narzędzia w statusie naprawy/serwisu:\n${damaged.map(t => `${t.kodQr} (${t.status})`).join('\n')}\n\nCzy na pewno kontynuować?`)) return;
 
       const byCompany = new Map();
       for (const t of selected) {
@@ -912,6 +1013,13 @@
     function openBatchReturnModal() {
       const selected = db.narzedzia.filter(t => state.selectedIds.includes(t.id) && t.status !== 'Likwidacja');
       if (!selected.length) { showToast('Zaznacz przynajmniej jedno narzędzie'); return; }
+
+      const alreadyInWarehouse = selected.filter(t => isInWarehouse(t));
+      if (alreadyInWarehouse.length > 0) {
+        showToast(`Blokada PW: ${alreadyInWarehouse[0].kodQr} jest już na magazynie.`);
+        return;
+      }
+
       const groups = new Map();
       for (const t of selected) groups.set(`${t.firma || DEFAULT_FIRMA}|||${t.aktualnyPracownik || 'Magazyn'}`, true);
 
@@ -947,8 +1055,8 @@
       e.preventDefault();
       const date = document.getElementById('pw-date')?.value || todayISO();
       const receiver = (document.getElementById('pw-receiver')?.value || '').trim();
-      const selected = db.narzedzia.filter(t => state.selectedIds.includes(t.id) && t.status !== 'Likwidacja');
-      if (!selected.length) return;
+      const selected = db.narzedzia.filter(t => state.selectedIds.includes(t.id) && t.status !== 'Likwidacja' && !isInWarehouse(t));
+      if (!selected.length) { showToast('Wybrane narzędzia są już na magazynie'); return; }
 
       const stateById = new Map();
       document.querySelectorAll('[data-ret-id]').forEach(sel => stateById.set(sel.getAttribute('data-ret-id'), sel.value));
@@ -1038,10 +1146,10 @@
 
     function openToolDetail(id) {
       const tool = db.narzedzia.find(t => t.id === id); if (!tool) return;
+      const inWarehouse = isInWarehouse(tool);
+      const isRepairStatus = REPAIR_WARN_STATUSES.includes(tool.status);
       const events = db.historia.filter(h => h.kodQr === tool.kodQr).slice().reverse();
-      const empOptions = db.pracownicy.map(p => `<option value="${esc(p.imieNazwisko)}" ${p.imieNazwisko === (tool.aktualnyPracownik || 'Magazyn') ? 'selected' : ''}>${esc(p.imieNazwisko)}</option>`).join('');
-      const hasCurrentEmp = db.pracownicy.some(p => p.imieNazwisko === (tool.aktualnyPracownik || 'Magazyn'));
-      const extraEmp = hasCurrentEmp ? '' : `<option value="${esc(tool.aktualnyPracownik || 'Magazyn')}" selected>${esc(tool.aktualnyPracownik || 'Magazyn')}</option>`;
+      const empOptions = db.pracownicy.filter(p => p.imieNazwisko !== 'Magazyn').map(p => `<option value="${esc(p.imieNazwisko)}">${esc(p.imieNazwisko)}</option>`).join('');
 
       document.getElementById('modal-root').innerHTML = `
         <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
@@ -1050,24 +1158,37 @@
               <div><h2 class="text-xl font-bold leading-tight">${esc(tool.rodzajNazwa || 'Narzędzie')}</h2><p class="text-sm mt-0.5" style="color:var(--secondary)">${esc(tool.kodQr || 'Brak kodu QR')}</p></div>
               <button class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
             </div>
+            ${isRepairStatus ? `<div class="p-3 rounded-lg text-xs font-medium" style="background:var(--warning-bg);color:var(--warning-ink)">⚠️ Narzędzie ma status <strong>${esc(tool.status)}</strong>. Wydanie pracownikowi wymaga potwierdzenia.</div>` : ''}
             <div class="divide-y text-sm" style="border-top:1px solid var(--border-weak);border-bottom:1px solid var(--border-weak)">
               <div class="flex justify-between py-2.5"><span style="color:var(--secondary)">Firma</span><span class="font-medium">${esc(tool.firma || DEFAULT_FIRMA)}</span></div>
               <div class="flex justify-between py-2.5"><span style="color:var(--secondary)">Kod QR</span><span class="font-medium">${esc(tool.kodQr || '—')}</span></div>
               <div class="flex justify-between py-2.5"><span style="color:var(--secondary)">Nr wewnętrzny</span><span class="font-medium">${esc(tool.nrWewnetrzny || '—')}</span></div>
               <div class="flex justify-between py-2.5"><span style="color:var(--secondary)">Nr seryjny</span><span class="font-medium">${esc(tool.nrSeryjny || '—')}</span></div>
-              <div class="flex justify-between py-2.5"><span style="color:var(--secondary)">Pracownik</span><span class="font-medium">${esc(tool.aktualnyPracownik || 'Magazyn')}</span></div>
+              <div class="flex justify-between py-2.5"><span style="color:var(--secondary)">Lokalizacja / Pracownik</span><span class="font-medium">${esc(tool.aktualnyPracownik || 'Magazyn')}</span></div>
               <div class="flex justify-between items-center py-2.5"><span style="color:var(--secondary)">Status</span><span class="badge ${statusBadgeClass(tool.status)}">${esc(tool.status || '—')}</span></div>
             </div>
-            <div class="flex gap-2">
-              <button class="btn btn-secondary flex-1" onclick="openSingleLiquidationProtocol('${esc(tool.id)}')">📄 Protokół zniszczenia (PrZ)</button>
-            </div>
-            <div class="space-y-2">
-              <label class="text-sm font-semibold block">Wydaj / Zmień pracownika</label>
-              <select id="dt-emp" class="input-field">${extraEmp}${empOptions}</select>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button class="btn btn-primary" onclick="actionIssueTool('${esc(tool.id)}')">Wydaj / Zmień</button>
-                <button class="btn btn-secondary" onclick="actionReturnTool('${esc(tool.id)}')">Zwróć do magazynu</button>
+            <div class="space-y-3 panel p-3.5">
+              <label class="text-sm font-semibold block">Ruch magazynowy (wymusza WZ / PW)</label>
+              <div>
+                <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Pracownik (dla wydania WZ)</label>
+                <select id="dt-emp" class="input-field" ${inWarehouse ? '' : 'disabled'}>
+                  ${empOptions || '<option value="">Brak pracowników</option>'}
+                </select>
               </div>
+              ${inWarehouse ? `
+                <div>
+                  <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Planowany zwrot (dla WZ)</label>
+                  <input id="dt-wz-return" type="date" class="input-field" />
+                  <label class="flex items-center gap-1.5 text-xs mt-1.5 cursor-pointer" style="color:var(--secondary)">
+                    <input id="dt-wz-indef" type="checkbox" onchange="toggleWzIndefinite('dt-wz-indef','dt-wz-return')" /> Nieokreślony / "-"
+                  </label>
+                </div>
+              ` : ''}
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button class="btn btn-primary" ${inWarehouse && empOptions ? '' : 'disabled'} onclick="actionIssueTool('${esc(tool.id)}')">Wydaj (WZ)</button>
+                <button class="btn btn-secondary" ${!inWarehouse ? '' : 'disabled'} onclick="actionReturnTool('${esc(tool.id)}')">Zwróć do magazynu (PW)</button>
+              </div>
+              <p class="text-[11px]" style="color:var(--secondary)">${inWarehouse ? 'Narzędzie jest na magazynie — PW jest zablokowane.' : 'Narzędzie jest wydane — kolejne WZ jest zablokowane do czasu zwrotu (PW).'}</p>
             </div>
             <div class="space-y-2">
               <label class="text-sm font-semibold block">Status techniczny</label>
@@ -1075,12 +1196,23 @@
                 ${STATUSES.map(s => `<button type="button" data-status="${esc(s)}" class="btn ${tool.status === s ? 'btn-primary' : 'btn-secondary'}" onclick="selectDetailStatus('${esc(s)}')">${esc(s)}</button>`).join('')}
               </div>
               <input type="hidden" id="dt-status-val" value="${esc(tool.status || 'Sprawny')}" />
+              <div id="dt-service-fields" class="space-y-3 pt-2 ${['W naprawie', 'Reklamacja'].includes(tool.status) ? '' : 'hidden'}">
+                <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Serwis / Gwarant / Adres *</label><input id="dt-service-name" class="input-field" placeholder="np. Autoryzowany serwis Bosch" /></div>
+                <div>
+                  <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Planowany zwrot z serwisu</label>
+                  <input id="dt-service-return" type="date" class="input-field" />
+                  <label class="flex items-center gap-1.5 text-xs mt-1.5 cursor-pointer" style="color:var(--secondary)">
+                    <input id="dt-service-indef" type="checkbox" checked onchange="toggleWzIndefinite('dt-service-indef','dt-service-return')" /> Nieokreślony / "-"
+                  </label>
+                </div>
+                <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Opis usterki / reklamacji</label><textarea id="dt-service-notes" rows="2" class="input-field" placeholder="Opisz objawy usterki..."></textarea></div>
+              </div>
               <div id="dt-liq-fields" class="space-y-3 pt-2 ${tool.status === 'Likwidacja' ? '' : 'hidden'}">
                 <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Powód likwidacji *</label><select id="dt-powod" class="input-field"><option value="">Wybierz powód</option>${POWODY.map(p => `<option value="${esc(p)}" ${tool.powodLikwidacji === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div>
                 <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data likwidacji *</label><input id="dt-data-lik" type="date" class="input-field" value="${esc(tool.dataLikwidacji || todayISO())}" /></div>
                 <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Uwagi likwidacji</label><textarea id="dt-uwagi-lik" rows="2" class="input-field">${esc(tool.uwagiLikwidacja || '')}</textarea></div>
               </div>
-              <button class="btn btn-primary w-full mt-2" onclick="actionSaveStatus('${esc(tool.id)}')">Zapisz status</button>
+              <button class="btn btn-primary w-full mt-2" onclick="actionSaveStatus('${esc(tool.id)}')">Zapisz status (i wygeneruj dokument)</button>
             </div>
             <div class="space-y-2 pt-2">
               <div class="flex items-center justify-between"><label class="text-sm font-semibold">Historia zdarzeń</label><button class="btn btn-danger !px-3 !py-1 !text-xs" onclick="actionDeleteTool('${esc(tool.id)}')">Usuń narzędzie</button></div>
@@ -1094,6 +1226,7 @@
       document.getElementById('dt-status-val').value = status;
       document.querySelectorAll('#dt-status-btns button').forEach(btn => { btn.className = btn.getAttribute('data-status') === status ? 'btn btn-primary' : 'btn btn-secondary'; });
       document.getElementById('dt-liq-fields').classList.toggle('hidden', status !== 'Likwidacja');
+      document.getElementById('dt-service-fields').classList.toggle('hidden', !['W naprawie', 'Reklamacja'].includes(status));
     }
 
     async function logEvent(kodQr, typ, pracownik, statusPo, uwagi, dateOverride = null) {
@@ -1110,34 +1243,109 @@
 
     async function actionIssueTool(id) {
       const tool = db.narzedzia.find(t => t.id === id); if (!tool) return;
-      const emp = document.getElementById('dt-emp').value || 'Magazyn';
-      tool.aktualnyPracownik = emp; saveCache(); closeModal(); render();
-      try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, emp === 'Magazyn' ? 'Zwrot' : 'Wydanie', emp, tool.status || 'Sprawny', null); syncStatus = 'synced'; showToast('Zapisano: ' + emp); }
-      catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); }
-      render();
+      if (!isInWarehouse(tool)) {
+        showToast(`Blokada WZ: narzędzie jest już wydane (${tool.aktualnyPracownik}).`);
+        return;
+      }
+      if (REPAIR_WARN_STATUSES.includes(tool.status)) {
+        const ok = confirm(`⚠️ Uwaga! To narzędzie ma status "${tool.status}".\n\nCzy na pewno chcesz je wydać pracownikowi?`);
+        if (!ok) return;
+      }
+      const emp = document.getElementById('dt-emp')?.value;
+      if (!emp || emp === 'Magazyn') { showToast('Wybierz pracownika'); return; }
+      const isIndef = Boolean(document.getElementById('dt-wz-indef')?.checked);
+      const returnDate = isIndef ? '-' : (document.getElementById('dt-wz-return')?.value || '-');
+      const date = todayISO();
+      const number = nextDocNumber('WZ', date);
+
+      tool.aktualnyPracownik = emp; saveCache(); render();
+      try {
+        if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool));
+        await logEvent(tool.kodQr, 'Wydanie', emp, tool.status || 'Sprawny', `Dokument ${number}`, date);
+        syncStatus = 'synced';
+      } catch (err) {
+        syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message);
+      }
+
+      const doc = { type: 'WZ', firma: tool.firma || DEFAULT_FIRMA, number, date, returnDate, issuer: '', party: emp, items: [tool], accessories: {} };
+      openDocumentsModal([doc], `Protokół wydania (${number})`);
     }
 
     async function actionReturnTool(id) {
       const tool = db.narzedzia.find(t => t.id === id); if (!tool) return;
-      tool.aktualnyPracownik = 'Magazyn'; saveCache(); closeModal(); render();
-      try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, 'Zwrot', 'Magazyn', tool.status || 'Sprawny', null); syncStatus = 'synced'; showToast('Zwrócono do magazynu'); }
-      catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); }
-      render();
+      if (isInWarehouse(tool)) {
+        showToast('Blokada PW: narzędzie jest już na magazynie.');
+        return;
+      }
+      const prevOwner = tool.aktualnyPracownik || 'Magazyn';
+      const date = todayISO();
+      const number = nextDocNumber('PW', date);
+
+      tool.aktualnyPracownik = 'Magazyn'; saveCache(); render();
+      try {
+        if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool));
+        await logEvent(tool.kodQr, 'Zwrot', prevOwner, tool.status || 'Sprawny', `PW ${number}`, date);
+        syncStatus = 'synced';
+      } catch (err) {
+        syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message);
+      }
+
+      const doc = { type: 'PW', firma: tool.firma || DEFAULT_FIRMA, number, date, receiver: '', party: prevOwner, items: [{ ...tool, statusDoc: tool.status || 'Sprawny' }], accessories: {} };
+      openDocumentsModal([doc], `Protokół przyjęcia (${number})`);
     }
 
     async function actionSaveStatus(id) {
       const tool = db.narzedzia.find(t => t.id === id); if (!tool) return;
       const status = document.getElementById('dt-status-val').value;
-      let logType = 'Zmiana statusu', logNote = null;
+      const date = todayISO();
+
       if (status === 'Likwidacja') {
-        const powod = document.getElementById('dt-powod').value, dataLik = document.getElementById('dt-data-lik').value || null, uwagi = document.getElementById('dt-uwagi-lik').value.trim();
+        const powod = document.getElementById('dt-powod').value;
+        const dataLik = document.getElementById('dt-data-lik').value || null;
+        const uwagi = document.getElementById('dt-uwagi-lik').value.trim();
         if (!powod || !dataLik) { showToast('Wybierz powód i datę likwidacji'); return; }
         tool.status = 'Likwidacja'; tool.powodLikwidacji = powod; tool.dataLikwidacji = dataLik; tool.uwagiLikwidacja = uwagi || null; tool.aktualnyPracownik = 'Magazyn';
-        logType = 'Likwidacja'; logNote = uwagi || powod;
-      } else tool.status = status;
+        saveCache(); render();
+        try {
+          if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool));
+          await logEvent(tool.kodQr, 'Likwidacja', 'Magazyn', status, uwagi || powod, dataLik);
+          syncStatus = 'synced';
+        } catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); }
+        openSingleLiquidationProtocol(tool.id);
+        return;
+      }
+
+      if (status === 'W naprawie' || status === 'Reklamacja') {
+        const serviceName = (document.getElementById('dt-service-name')?.value || '').trim();
+        const isIndef = Boolean(document.getElementById('dt-service-indef')?.checked);
+        const returnDate = isIndef ? '-' : (document.getElementById('dt-service-return')?.value || '-');
+        const notes = (document.getElementById('dt-service-notes')?.value || '').trim();
+        const number = nextDocNumber('WZ', date);
+
+        tool.status = status;
+        tool.aktualnyPracownik = serviceName ? `Serwis: ${serviceName}` : 'Serwis';
+        saveCache(); render();
+        try {
+          if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool));
+          await logEvent(tool.kodQr, 'Wydanie', tool.aktualnyPracownik, status, `WZ serwisowe ${number}${notes ? ' · ' + notes : ''}`, date);
+          syncStatus = 'synced';
+        } catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); }
+
+        const doc = {
+          type: 'WZ_SERWIS', trybSerwisu: status, firma: tool.firma || DEFAULT_FIRMA, number, date, returnDate,
+          issuer: '', party: serviceName || 'Serwis zewnętrzny', uwagi: notes, items: [tool], accessories: {}
+        };
+        openDocumentsModal([doc], `WZ serwisowe (${number})`);
+        return;
+      }
+
+      tool.status = status;
       saveCache(); closeModal(); render();
-      try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, logType, tool.aktualnyPracownik || 'Magazyn', status, logNote); syncStatus = 'synced'; showToast('Status zmieniony'); }
-      catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); }
+      try {
+        if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool));
+        await logEvent(tool.kodQr, 'Zmiana statusu', tool.aktualnyPracownik || 'Magazyn', status, null, date);
+        syncStatus = 'synced'; showToast('Status zmieniony');
+      } catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); }
       render();
     }
 
@@ -1238,7 +1446,7 @@
         }
 
         try {
-          await logEvent(kodQr, isLiq ? 'Likwidacja' : 'Wydanie', pracownik, status, uwagiLik);
+          await logEvent(kodQr, isLiq ? 'Likwidacja' : (pracownik === 'Magazyn' ? 'Przyjęcie' : 'Wydanie'), pracownik, status, uwagiLik);
         } catch (err) {
           console.error('historia log error:', err);
           cloudErrors.push('historia: ' + err.message);
@@ -1278,7 +1486,7 @@
       const container = document.getElementById('groups-container'); if (!container) return;
       let tools = [], emptyTitle = 'Brak narzędzi', emptyDesc = 'Dodaj narzędzie przyciskiem powyżej.';
       if (state.tab === 'narzedzia') tools = db.narzedzia.filter(t => t.status !== 'Likwidacja');
-      else if (state.tab === 'magazyn') { tools = db.narzedzia.filter(t => (t.aktualnyPracownik || 'Magazyn') === 'Magazyn' && t.status === 'Sprawny'); emptyTitle = 'Brak sprawnych narzędzi w magazynie'; }
+      else if (state.tab === 'magazyn') { tools = db.narzedzia.filter(t => isInWarehouse(t) && t.status === 'Sprawny'); emptyTitle = 'Brak sprawnych narzędzi w magazynie'; }
       else if (state.tab === 'serwis') { tools = db.narzedzia.filter(t => SERWIS_STATUSES.includes(t.status)); emptyTitle = 'Brak narzędzi w serwisie'; }
       container.innerHTML = buildGroupsHtml(tools, emptyTitle, emptyDesc);
     }
@@ -1301,7 +1509,7 @@
         const active = db.narzedzia.filter(t => t.status !== 'Likwidacja');
         bodyHtml = `<div class="flex items-center justify-between gap-2"><h1 class="text-2xl font-bold tracking-tight">Narzędzia</h1><button class="btn ${state.batchMode ? 'btn-primary' : 'btn-secondary'} !py-2 !px-3.5 !text-xs" onclick="toggleBatchMode()">${state.batchMode ? '✓ Tryb zbiorczy' : '☑ Zaznacz wiele'}</button></div><div class="grid grid-cols-2 gap-2"><button class="btn btn-secondary !py-3" onclick="openQrScanner()">📷 Skanuj kod QR</button><button class="btn btn-primary !py-3" onclick="openNewToolForm('')">＋ Dodaj narzędzie</button></div>${renderToolGroups(active, 'Brak narzędzi', 'Dodaj pierwsze narzędzie przyciskiem powyżej.')}`;
       } else if (state.tab === 'magazyn') {
-        const available = db.narzedzia.filter(t => (t.aktualnyPracownik || 'Magazyn') === 'Magazyn' && t.status === 'Sprawny');
+        const available = db.narzedzia.filter(t => isInWarehouse(t) && t.status === 'Sprawny');
         bodyHtml = `<div class="flex items-center justify-between gap-2"><h1 class="text-2xl font-bold tracking-tight">Magazyn</h1><button class="btn ${state.batchMode ? 'btn-primary' : 'btn-secondary'} !py-2 !px-3.5 !text-xs" onclick="toggleBatchMode()">${state.batchMode ? '✓ Tryb zbiorczy' : '☑ Zaznacz wiele'}</button></div>${renderToolGroups(available, 'Brak sprawnych narzędzi w magazynie', 'Narzędzia w magazynie ze statusem Sprawny pojawią się tutaj.')}`;
       } else if (state.tab === 'serwis') {
         const inService = db.narzedzia.filter(t => SERWIS_STATUSES.includes(t.status));
