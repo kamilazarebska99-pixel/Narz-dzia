@@ -1041,7 +1041,7 @@
 
     function openNewToolForm(prefilledKod = '') {
       const rodzajeOpts = db.rodzaje_narzedzi.map(r => `<option value="${esc(r.nazwaRodzaju)}">${esc(r.nazwaRodzaju)}</option>`).join('');
-      const pracOpts = db.pracownicy.map(p => `<option value="${esc(p.imieNazwisko)}">${esc(p.imieNazwisko)}</option>`).join('');
+      const pracOpts = db.pracownicy.filter(p => p.imieNazwisko !== 'Magazyn').map(p => `<option value="${esc(p.imieNazwisko)}">${esc(p.imieNazwisko)}</option>`).join('');
       const firmaOpts = FIRMY.map(f => `<option value="${esc(f)}" ${f === DEFAULT_FIRMA ? 'selected' : ''}>${esc(f)}</option>`).join('');
       document.getElementById('modal-root').innerHTML = `
         <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
@@ -1069,59 +1069,82 @@
 
     async function submitNewTool(e) {
       e.preventDefault();
-      const status = document.getElementById('nt-status')?.value || 'Sprawny';
-      const isLiq = status === 'Likwidacja';
-      const kodQr = (document.getElementById('nt-qr')?.value || '').trim();
-      const firma = document.getElementById('nt-firma')?.value || DEFAULT_FIRMA;
-      if (!kodQr) { showToast('Wpisz kod QR'); return; }
-
-      let rodzajNazwa = document.getElementById('nt-rodzaj')?.value || '';
-      let newTypeRow = null;
-      if (rodzajNazwa === '__new__') {
-        const customName = (document.getElementById('nt-rodzaj-new')?.value || '').trim();
-        if (!customName) { showToast('Wpisz nazwę nowego rodzaju'); return; }
-        const existing = db.rodzaje_narzedzi.find(r => (r.nazwaRodzaju || '').trim().toLowerCase() === customName.toLowerCase());
-        if (existing) rodzajNazwa = existing.nazwaRodzaju;
-        else { newTypeRow = { id: uid('r'), nazwaRodzaju: customName }; db.rodzaje_narzedzi.push(newTypeRow); rodzajNazwa = customName; }
-      }
-      if (!rodzajNazwa) { showToast('Wybierz rodzaj narzędzia'); return; }
-
-      const pracownik = isLiq ? 'Magazyn' : (document.getElementById('nt-prac')?.value || 'Magazyn');
-      const powod = isLiq ? (document.getElementById('nt-powod')?.value || null) : null;
-      const dataLik = isLiq ? (document.getElementById('nt-data-lik')?.value || null) : null;
-      const uwagiLik = isLiq ? ((document.getElementById('nt-uwagi-lik')?.value || '').trim() || null) : null;
-      if (isLiq && (!powod || !dataLik)) { showToast('Uzupełnij powód i datę likwidacji'); return; }
-
-      const item = {
-        id: uid('n'), kodQr,
-        nrWewnetrzny: (document.getElementById('nt-wew')?.value || '').trim() || null,
-        nrSeryjny: (document.getElementById('nt-ser')?.value || '').trim() || null,
-        rodzajNazwa, firma,
-        dataZakupu: document.getElementById('nt-data')?.value || null,
-        nrFaktury: (document.getElementById('nt-fv')?.value || '').trim() || null,
-        aktualnyPracownik: pracownik, status,
-        powodLikwidacji: powod, dataLikwidacji: dataLik, uwagiLikwidacja: uwagiLik
-      };
-
-      db.narzedzia.push(item);
-      saveCache();
-      closeModal();
-      render();
+      const submitBtn = e.target?.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
 
       try {
-        if (isSupabaseConfigured()) {
+        const status = document.getElementById('nt-status')?.value || 'Sprawny';
+        const isLiq = status === 'Likwidacja';
+        const kodQr = (document.getElementById('nt-qr')?.value || '').trim();
+        const firma = document.getElementById('nt-firma')?.value || DEFAULT_FIRMA;
+        if (!kodQr) { showToast('Wpisz kod QR'); return; }
+
+        let rodzajNazwa = document.getElementById('nt-rodzaj')?.value || '';
+        let newTypeRow = null;
+        if (rodzajNazwa === '__new__') {
+          const customName = (document.getElementById('nt-rodzaj-new')?.value || '').trim();
+          if (!customName) { showToast('Wpisz nazwę nowego rodzaju'); return; }
+          const existing = db.rodzaje_narzedzi.find(r => (r.nazwaRodzaju || '').trim().toLowerCase() === customName.toLowerCase());
+          if (existing) rodzajNazwa = existing.nazwaRodzaju;
+          else { newTypeRow = { id: uid('r'), nazwaRodzaju: customName }; db.rodzaje_narzedzi.push(newTypeRow); rodzajNazwa = customName; }
+        }
+        if (!rodzajNazwa) { showToast('Wybierz rodzaj narzędzia'); return; }
+
+        const pracownik = isLiq ? 'Magazyn' : (document.getElementById('nt-prac')?.value || 'Magazyn');
+        const powod = isLiq ? (document.getElementById('nt-powod')?.value || null) : null;
+        const dataLik = isLiq ? (document.getElementById('nt-data-lik')?.value || null) : null;
+        const uwagiLik = isLiq ? ((document.getElementById('nt-uwagi-lik')?.value || '').trim() || null) : null;
+        if (isLiq && (!powod || !dataLik)) { showToast('Uzupełnij powód i datę likwidacji'); return; }
+
+        const item = {
+          id: uid('n'), kodQr,
+          nrWewnetrzny: (document.getElementById('nt-wew')?.value || '').trim() || null,
+          nrSeryjny: (document.getElementById('nt-ser')?.value || '').trim() || null,
+          rodzajNazwa, firma,
+          dataZakupu: document.getElementById('nt-data')?.value || null,
+          nrFaktury: (document.getElementById('nt-fv')?.value || '').trim() || null,
+          aktualnyPracownik: pracownik, status,
+          powodLikwidacji: powod, dataLikwidacji: dataLik, uwagiLikwidacja: uwagiLik
+        };
+
+        db.narzedzia.push(item);
+        saveCache();
+        closeModal();
+        render();
+
+        if (!isSupabaseConfigured()) {
+          syncStatus = 'local';
+          showToast('Zapisano lokalnie: ' + kodQr);
+          return;
+        }
+
+        const cloudErrors = [];
+        try {
           if (newTypeRow) await sbUpsert('rodzaje_narzedzi', toSnakeRodzaj(newTypeRow));
           await sbUpsert('narzedzia', toSnakeNarzedzie(item));
+        } catch (err) {
+          console.error('narzedzia upsert error:', err);
+          cloudErrors.push('narzedzia: ' + err.message);
         }
-        await logEvent(kodQr, isLiq ? 'Likwidacja' : 'Wydanie', pracownik, status, uwagiLik);
-        syncStatus = 'synced';
-        showToast('Dodano narzędzie: ' + kodQr);
-      } catch (err) {
-        console.error('submitNewTool error:', err);
-        syncStatus = 'error';
-        showToast('Zapisano lokalnie — Supabase: ' + err.message);
+
+        try {
+          await logEvent(kodQr, isLiq ? 'Likwidacja' : 'Wydanie', pracownik, status, uwagiLik);
+        } catch (err) {
+          console.error('historia log error:', err);
+          cloudErrors.push('historia: ' + err.message);
+        }
+
+        if (cloudErrors.length === 0) {
+          syncStatus = 'synced';
+          showToast('Dodano narzędzie: ' + kodQr);
+        } else {
+          syncStatus = 'error';
+          showToast('Zapisano lokalnie, błąd chmury: ' + cloudErrors.join(' | '));
+        }
+        render();
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
-      render();
     }
 
     function openNewTypeForm() { document.getElementById('modal-root').innerHTML = `<div class="drawer-backdrop" onclick="if(event.target===this) closeModal()"><form class="drawer-panel space-y-4" onsubmit="submitNewType(event)"><div class="flex items-center justify-between"><h2 class="text-lg font-bold">Nowy rodzaj</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div><div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nazwa *</label><input id="type-name" class="input-field" required autofocus /></div><div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Zapisz</button></div></form></div>`; }
