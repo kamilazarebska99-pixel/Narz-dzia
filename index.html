@@ -117,6 +117,7 @@
       bottom: calc(92px + env(safe-area-inset-bottom, 0px)); z-index: 100;
       background: var(--primary); color: var(--bg); padding: 10px 18px;
       border-radius: 9999px; font-size: 14px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      max-width: 92vw; text-align: center;
     }
     @media (min-width: 768px) { .toast-box { bottom: 24px; } }
     .doc-sheet { font-family: Arial, sans-serif; color: #111827; background: #ffffff; padding: 20px; font-size: 12px; line-height: 1.4; }
@@ -131,7 +132,6 @@
   <div id="toast-root"></div>
 
   <script>
-    // ======= KONFIGURACJA SUPABASE + EDGE FUNCTION =======
     const STORAGE_KEY = 'narzedzia_app_data_v1';
     const DOC_SEQ_KEY = 'narzedzia_doc_seq_v2';
     const SUPABASE_URL = 'https://zntbxoqiaxibsirdfqbo.supabase.co';
@@ -175,8 +175,8 @@
 
     function nextDocNumber(prefix, dateISO) {
       const dt = dateISO ? new Date(dateISO + 'T00:00:00') : new Date();
-      const year = dt.getFullYear();
-      const month = String(dt.getMonth() + 1); // miesiąc jako liczba, np. 1, 12
+      const year = Number.isNaN(dt.getTime()) ? new Date().getFullYear() : dt.getFullYear();
+      const month = String(Number.isNaN(dt.getTime()) ? (new Date().getMonth() + 1) : (dt.getMonth() + 1));
       let seqMap = {};
       try { seqMap = JSON.parse(localStorage.getItem(DOC_SEQ_KEY) || '{}'); } catch {}
       const key = `${prefix}_${year}`;
@@ -239,7 +239,10 @@
 
     async function sbSelect(table) {
       const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=*`, { headers: sbHeaders() });
-      if (!res.ok) throw new Error(`Supabase GET ${table}: ${res.status}`);
+      if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        throw new Error(`Supabase GET ${table} (${res.status}): ${txt}`);
+      }
       return res.json();
     }
 
@@ -247,17 +250,26 @@
       if (!isSupabaseConfigured()) return;
       const payload = Array.isArray(rows) ? rows : [rows];
       const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?on_conflict=id`, {
-        method: 'POST', headers: sbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify(payload)
+        method: 'POST',
+        headers: sbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify(payload)
       });
-      if (!res.ok) throw new Error(`Supabase UPSERT ${table}: ${res.status}`);
+      if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        throw new Error(`Supabase UPSERT ${table} (${res.status}): ${txt}`);
+      }
     }
 
     async function sbDelete(table, id) {
       if (!isSupabaseConfigured()) return;
       const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, {
-        method: 'DELETE', headers: sbHeaders({ 'Prefer': 'return=minimal' })
+        method: 'DELETE',
+        headers: sbHeaders({ 'Prefer': 'return=minimal' })
       });
-      if (!res.ok) throw new Error(`Supabase DELETE ${table}: ${res.status}`);
+      if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        throw new Error(`Supabase DELETE ${table} (${res.status}): ${txt}`);
+      }
     }
 
     function defaultData() {
@@ -286,8 +298,8 @@
         const parsed = JSON.parse(raw);
         return {
           narzedzia: Array.isArray(parsed.narzedzia) ? parsed.narzedzia.map(n => ({ ...n, firma: n.firma || DEFAULT_FIRMA })) : [],
-          rodzaje_narzedzi: Array.isArray(parsed.rodzaje_narzedzi) ? parsed.rodzaje_narzedzi : [],
-          pracownicy: Array.isArray(parsed.pracownicy) ? parsed.pracownicy : [],
+          rodzaje_narzedzi: Array.isArray(parsed.rodzaje_narzedzi) ? parsed.rodzaje_narzedzi.filter(r => r && r.nazwaRodzaju) : [],
+          pracownicy: Array.isArray(parsed.pracownicy) ? parsed.pracownicy.filter(p => p && p.imieNazwisko) : [],
           historia: Array.isArray(parsed.historia) ? parsed.historia : []
         };
       } catch { return defaultData(); }
@@ -307,20 +319,22 @@
           sbSelect('narzedzia'), sbSelect('rodzaje_narzedzi'), sbSelect('pracownicy'), sbSelect('historia')
         ]);
         db = {
-          narzedzia: nRows.map(fromSnakeNarzedzie), rodzaje_narzedzi: rRows.map(fromSnakeRodzaj),
-          pracownicy: pRows.map(fromSnakePracownik), historia: hRows.map(fromSnakeHistoria)
+          narzedzia: nRows.map(fromSnakeNarzedzie),
+          rodzaje_narzedzi: rRows.map(fromSnakeRodzaj),
+          pracownicy: pRows.map(fromSnakePracownik),
+          historia: hRows.map(fromSnakeHistoria)
         };
         saveCache(); syncStatus = 'synced';
         if (showMsg) showToast('Zsynchronizowano z Supabase');
       } catch (err) {
         console.error(err); syncStatus = 'error';
-        if (showMsg) showToast('Błąd połączenia z Supabase (używam cache)');
+        if (showMsg) showToast('Błąd Supabase: ' + err.message);
       }
       render();
     }
 
     async function pushAllToSupabase() {
-      if (!isSupabaseConfigured()) { showToast('Najpierw wpisz SUPABASE_URL w kodzie'); return; }
+      if (!isSupabaseConfigured()) { showToast('Brak konfiguracji Supabase'); return; }
       syncStatus = 'syncing'; render();
       try {
         await Promise.all([
@@ -331,7 +345,8 @@
         ]);
         syncStatus = 'synced'; showToast('Wysłano lokalne dane do Supabase');
       } catch (err) {
-        console.error(err); syncStatus = 'error'; showToast('Błąd wysyłania do Supabase');
+        console.error(err); syncStatus = 'error';
+        showToast('Błąd wysyłki: ' + err.message);
       }
       render();
     }
@@ -363,7 +378,7 @@
       const root = document.getElementById('toast-root');
       root.innerHTML = `<div class="toast-box">${esc(msg)}</div>`;
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { root.innerHTML = ''; }, 2800);
+      toastTimer = setTimeout(() => { root.innerHTML = ''; }, 4200);
     }
     function closeModal() { stopScanner(); document.getElementById('modal-root').innerHTML = ''; }
 
@@ -380,7 +395,6 @@
       return COMPANY_PROFILES[firma] || { nazwa: firma || DEFAULT_FIRMA, nip: '', adres: '' };
     }
 
-    // ======= RENDEROWANIE DOKUMENTÓW WG WZORCÓW DOCX =======
     function buildDocumentHtml(doc) {
       const co = getCompanyProfile(doc.firma);
       const items = doc.items || [];
@@ -479,9 +493,7 @@
                   <td style="width:50%;height:58px;">Przekazał (data i podpis):<br><span style="color:#6b7280;">${esc(doc.party || '')}</span></td>
                   <td style="width:50%;height:58px;">Przyjął (data i podpis):<br><span style="color:#6b7280;">${esc(doc.receiver || '')}</span></td>
                 </tr>
-                <tr>
-                  <td colspan="2">Odnotowano w ewidencji (QR / system): &nbsp; ☑ TAK &nbsp; ☐ NIE</td>
-                </tr>
+                <tr><td colspan="2">Odnotowano w ewidencji (QR / system): &nbsp; ☑ TAK &nbsp; ☐ NIE</td></tr>
               </table>
             </div>
           </div>
@@ -557,16 +569,13 @@
                   <td style="width:50%;height:58px;">Wydał (data i podpis):<br><span style="color:#6b7280;">${esc(doc.issuer || '')}</span></td>
                   <td style="width:50%;height:58px;">Odebrał (data, podpis / pieczęć):<br><span style="color:#6b7280;">${esc(doc.party || '')}</span></td>
                 </tr>
-                <tr>
-                  <td colspan="2">Odnotowano w ewidencji (QR / system): &nbsp; ☑ TAK &nbsp; ☐ NIE</td>
-                </tr>
+                <tr><td colspan="2">Odnotowano w ewidencji (QR / system): &nbsp; ☑ TAK &nbsp; ☐ NIE</td></tr>
               </table>
             </div>
           </div>
         `;
       }
 
-      // PrZ — Protokół zniszczenia (zawsze 1 urządzenie)
       const it = items[0] || {};
       const powod = doc.powod || it.powodLikwidacji || '';
       return `
@@ -656,20 +665,17 @@
               <h2 class="text-lg font-bold">${esc(title)} (${docs.length})</h2>
               <button class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
             </div>
-
             <div class="panel p-3 space-y-2">
-              <label class="text-xs font-semibold block" style="color:var(--secondary)">Adres e-mail odbiorcy (wysyłka przez Supabase Edge Function)</label>
+              <label class="text-xs font-semibold block" style="color:var(--secondary)">Adres e-mail odbiorcy (Supabase Edge Function)</label>
               <div class="flex gap-2">
                 <input id="doc-email-to" class="input-field" value="${esc(DEFAULT_MAIL_TO)}" />
                 <button class="btn btn-primary shrink-0" onclick="sendGeneratedDocsEmail()">Wyślij</button>
               </div>
               <p id="doc-email-status" class="text-xs" style="color:var(--secondary)"></p>
             </div>
-
             <div class="flex gap-2">
               <button class="btn btn-secondary flex-1" onclick="printGeneratedDocs()">🖨 Drukuj / Zapisz PDF</button>
             </div>
-
             <div class="space-y-4">
               ${docs.map((d, idx) => `
                 <div class="panel overflow-hidden">
@@ -697,24 +703,18 @@
     }
 
     function updateDocNotes(idx, val) {
-      const d = window.__generatedDocs?.[idx];
-      if (!d) return;
+      const d = window.__generatedDocs?.[idx]; if (!d) return;
       d.uwagi = val;
-      const el = document.getElementById(`doc-preview-${idx}`);
-      if (el) el.innerHTML = buildDocumentHtml(d);
+      const el = document.getElementById(`doc-preview-${idx}`); if (el) el.innerHTML = buildDocumentHtml(d);
     }
-
     function updateDocAcc(idx, key, checked) {
-      const d = window.__generatedDocs?.[idx];
-      if (!d) return;
+      const d = window.__generatedDocs?.[idx]; if (!d) return;
       d.accessories = { ...(d.accessories || {}), [key]: checked };
-      const el = document.getElementById(`doc-preview-${idx}`);
-      if (el) el.innerHTML = buildDocumentHtml(d);
+      const el = document.getElementById(`doc-preview-${idx}`); if (el) el.innerHTML = buildDocumentHtml(d);
     }
 
     function printGeneratedDocs() {
-      const docs = window.__generatedDocs || [];
-      if (!docs.length) return;
+      const docs = window.__generatedDocs || []; if (!docs.length) return;
       const win = window.open('', '_blank');
       if (!win) { showToast('Zezwól na wyskakujące okno do druku'); return; }
       const pages = docs.map((d, i) => `<div style="${i > 0 ? 'page-break-before:always;' : ''}">${buildDocumentHtml(d)}</div>`).join('');
@@ -745,7 +745,6 @@
       }
     }
 
-    // ======= ZBIORCZE WYDANIE (WZ) =======
     function openBatchIssueModal() {
       const selected = db.narzedzia.filter(t => state.selectedIds.includes(t.id) && t.status !== 'Likwidacja');
       if (!selected.length) { showToast('Zaznacz przynajmniej jedno narzędzie'); return; }
@@ -756,10 +755,7 @@
       document.getElementById('modal-root').innerHTML = `
         <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
           <form class="drawer-panel space-y-4" onsubmit="submitBatchIssue(event)">
-            <div class="flex items-center justify-between">
-              <h2 class="text-lg font-bold">Zbiorcze wydanie (WZ)</h2>
-              <button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
-            </div>
+            <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Zbiorcze wydanie (WZ)</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div>
             <p class="text-xs" style="color:var(--secondary)">Powstanie <strong>${companies.length}</strong> dokument(ów) WZ wg firmy: ${companies.map(f => `<span class="badge badge-neutral ml-1">${esc(f)}</span>`).join('')}</p>
             <div class="grid grid-cols-2 gap-2">
               <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data wydania</label><input id="wz-date" type="date" class="input-field" value="${todayISO()}" required /></div>
@@ -767,10 +763,7 @@
             </div>
             <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Osoba odbierająca *</label><select id="batch-emp" class="input-field" required>${empOpts || '<option value="">Brak pracowników</option>'}</select></div>
             <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Osoba wydająca</label><input id="wz-issuer" class="input-field" placeholder="np. Magazynier" /></div>
-            <div class="grid grid-cols-2 gap-2 pt-2">
-              <button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button>
-              <button type="submit" class="btn btn-primary" ${empOpts ? '' : 'disabled'}>Wydaj i generuj WZ</button>
-            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary" ${empOpts ? '' : 'disabled'}>Wydaj i generuj WZ</button></div>
           </form>
         </div>
       `;
@@ -778,8 +771,7 @@
 
     async function submitBatchIssue(e) {
       e.preventDefault();
-      const emp = document.getElementById('batch-emp')?.value;
-      if (!emp) return;
+      const emp = document.getElementById('batch-emp')?.value; if (!emp) return;
       const date = document.getElementById('wz-date')?.value || todayISO();
       const returnDate = document.getElementById('wz-return')?.value || '';
       const issuer = (document.getElementById('wz-issuer')?.value || '').trim();
@@ -803,27 +795,20 @@
 
       saveCache(); clearSelection();
       try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', selected.map(toSnakeNarzedzie)); syncStatus = 'synced'; }
-      catch { syncStatus = 'error'; }
+      catch (err) { console.error(err); syncStatus = 'error'; showToast('Zapisano lokalnie: ' + err.message); }
       openDocumentsModal(docs, 'Zbiorcze dokumenty WZ');
     }
 
-    // ======= ZBIORCZE PRZYJĘCIE NA MAGAZYN (PW) =======
     function openBatchReturnModal() {
       const selected = db.narzedzia.filter(t => state.selectedIds.includes(t.id) && t.status !== 'Likwidacja');
       if (!selected.length) { showToast('Zaznacz przynajmniej jedno narzędzie'); return; }
       const groups = new Map();
-      for (const t of selected) {
-        const key = `${t.firma || DEFAULT_FIRMA}|||${t.aktualnyPracownik || 'Magazyn'}`;
-        groups.set(key, true);
-      }
+      for (const t of selected) groups.set(`${t.firma || DEFAULT_FIRMA}|||${t.aktualnyPracownik || 'Magazyn'}`, true);
 
       document.getElementById('modal-root').innerHTML = `
         <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
           <form class="drawer-panel space-y-4" onsubmit="submitBatchReturn(event)">
-            <div class="flex items-center justify-between">
-              <h2 class="text-lg font-bold">Zbiorcze przyjęcie na magazyn (PW)</h2>
-              <button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
-            </div>
+            <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Zbiorcze przyjęcie na magazyn (PW)</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div>
             <p class="text-xs" style="color:var(--secondary)">Osobne PW dla każdej pary <strong>firma + osoba przekazująca</strong> (obecnie: <strong>${groups.size}</strong>).</p>
             <div class="grid grid-cols-2 gap-2">
               <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data przyjęcia</label><input id="pw-date" type="date" class="input-field" value="${todayISO()}" required /></div>
@@ -842,10 +827,7 @@
                 </div>
               `).join('')}
             </div>
-            <div class="grid grid-cols-2 gap-2 pt-2">
-              <button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button>
-              <button type="submit" class="btn btn-primary">Przyjmij i generuj PW</button>
-            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Przyjmij i generuj PW</button></div>
           </form>
         </div>
       `;
@@ -887,29 +869,20 @@
 
       saveCache(); clearSelection();
       try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', selected.map(toSnakeNarzedzie)); syncStatus = 'synced'; }
-      catch { syncStatus = 'error'; }
+      catch (err) { console.error(err); syncStatus = 'error'; showToast('Zapisano lokalnie: ' + err.message); }
       openDocumentsModal(docs, 'Zbiorcze dokumenty PW');
     }
 
-    // ======= PROTOKÓŁ ZNISZCZENIA (TYLKO POJEDYNCZE URZĄDZENIE) =======
     function openSingleLiquidationProtocol(id) {
-      const tool = db.narzedzia.find(t => t.id === id);
-      if (!tool) return;
+      const tool = db.narzedzia.find(t => t.id === id); if (!tool) return;
       const date = tool.dataLikwidacji || todayISO();
       const doc = {
-        type: 'LIKWIDACJA',
-        firma: tool.firma || DEFAULT_FIRMA,
-        number: nextDocNumber('PrZ', date),
-        date,
-        powod: tool.powodLikwidacji || 'Utylizacja',
-        uwagi: tool.uwagiLikwidacja || '',
-        items: [tool],
-        accessories: {}
+        type: 'LIKWIDACJA', firma: tool.firma || DEFAULT_FIRMA, number: nextDocNumber('PrZ', date), date,
+        powod: tool.powodLikwidacji || 'Utylizacja', uwagi: tool.uwagiLikwidacja || '', items: [tool], accessories: {}
       };
       openDocumentsModal([doc], 'Protokół zniszczenia (PrZ)');
     }
 
-    // ======= SKANER QR, SZCZEGÓŁY, FORMULARZE, WIDOKI =======
     let qrStream = null, qrTimer = null, qrActive = false;
     function stopScanner() { qrActive = false; clearTimeout(qrTimer); qrStream?.getTracks().forEach(t => t.stop()); qrStream = null; }
 
@@ -1030,7 +1003,7 @@
       const emp = document.getElementById('dt-emp').value || 'Magazyn';
       tool.aktualnyPracownik = emp; saveCache(); closeModal(); render();
       try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, emp === 'Magazyn' ? 'Zwrot' : 'Wydanie', emp, tool.status || 'Sprawny', null); syncStatus = 'synced'; showToast('Zapisano: ' + emp); }
-      catch { syncStatus = 'error'; showToast('Zapisano lokalnie (błąd Supabase)'); }
+      catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); }
       render();
     }
 
@@ -1038,7 +1011,7 @@
       const tool = db.narzedzia.find(t => t.id === id); if (!tool) return;
       tool.aktualnyPracownik = 'Magazyn'; saveCache(); closeModal(); render();
       try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, 'Zwrot', 'Magazyn', tool.status || 'Sprawny', null); syncStatus = 'synced'; showToast('Zwrócono do magazynu'); }
-      catch { syncStatus = 'error'; showToast('Zapisano lokalnie (błąd Supabase)'); }
+      catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); }
       render();
     }
 
@@ -1054,7 +1027,7 @@
       } else tool.status = status;
       saveCache(); closeModal(); render();
       try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, logType, tool.aktualnyPracownik || 'Magazyn', status, logNote); syncStatus = 'synced'; showToast('Status zmieniony'); }
-      catch { syncStatus = 'error'; showToast('Zapisano lokalnie (błąd Supabase)'); }
+      catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); }
       render();
     }
 
@@ -1062,7 +1035,7 @@
       if (!confirm('Czy na pewno usunąć to narzędzie z bazy?')) return;
       db.narzedzia = db.narzedzia.filter(t => t.id !== id); state.selectedIds = state.selectedIds.filter(x => x !== id); saveCache(); closeModal(); render();
       try { if (isSupabaseConfigured()) await sbDelete('narzedzia', id); syncStatus = 'synced'; showToast('Narzędzie usunięte'); }
-      catch { syncStatus = 'error'; showToast('Usunięto lokalnie (błąd Supabase)'); }
+      catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); }
       render();
     }
 
@@ -1079,7 +1052,7 @@
             <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nr wewnętrzny</label><input id="nt-wew" class="input-field" /></div>
             <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nr seryjny</label><input id="nt-ser" class="input-field" /></div>
             <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Rodzaj *</label><select id="nt-rodzaj" class="input-field" required onchange="toggleNewToolType()"><option value="">Wybierz rodzaj</option>${rodzajeOpts}<option value="__new__">＋ Dodaj nowy rodzaj...</option></select><div id="nt-rodzaj-new-box" class="mt-2 hidden"><input id="nt-rodzaj-new" class="input-field" placeholder="Nazwa nowego rodzaju" /></div></div>
-            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Pracownik / Lokalizacja</label><select id="nt-prac" class="input-field">${pracOpts}</select></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Pracownik / Lokalizacja</label><select id="nt-prac" class="input-field"><option value="Magazyn">Magazyn</option>${pracOpts}</select></div>
             <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Status</label><select id="nt-status" class="input-field" onchange="toggleNewToolLiq()">${STATUSES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}</select></div>
             <div class="grid grid-cols-2 gap-2"><div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data zakupu</label><input id="nt-data" type="date" class="input-field" value="${todayISO()}" /></div><div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nr faktury</label><input id="nt-fv" class="input-field" /></div></div>
             <div id="nt-liq-box" class="space-y-3 hidden">
@@ -1096,28 +1069,65 @@
 
     async function submitNewTool(e) {
       e.preventDefault();
-      const status = document.getElementById('nt-status').value, isLiq = status === 'Likwidacja', kodQr = document.getElementById('nt-qr').value.trim(), firma = document.getElementById('nt-firma')?.value || DEFAULT_FIRMA;
-      let rodzajNazwa = document.getElementById('nt-rodzaj').value, newTypeRow = null;
-      if (rodzajeNazwa === '__new__') {
+      const status = document.getElementById('nt-status')?.value || 'Sprawny';
+      const isLiq = status === 'Likwidacja';
+      const kodQr = (document.getElementById('nt-qr')?.value || '').trim();
+      const firma = document.getElementById('nt-firma')?.value || DEFAULT_FIRMA;
+      if (!kodQr) { showToast('Wpisz kod QR'); return; }
+
+      let rodzajNazwa = document.getElementById('nt-rodzaj')?.value || '';
+      let newTypeRow = null;
+      if (rodzajNazwa === '__new__') {
         const customName = (document.getElementById('nt-rodzaj-new')?.value || '').trim();
         if (!customName) { showToast('Wpisz nazwę nowego rodzaju'); return; }
-        const existing = db.rodzaje_narzedzi.find(r => r.nazwaRodzaju.toLowerCase() === customName.toLowerCase());
-        if (existing) rodzajNazwa = existing.nazwaRodzaju; else { newTypeRow = { id: uid('r'), nazwaRodzaju: customName }; db.rodzaje_narzedzi.push(newTypeRow); rodzajNazwa = customName; }
+        const existing = db.rodzaje_narzedzi.find(r => (r.nazwaRodzaju || '').trim().toLowerCase() === customName.toLowerCase());
+        if (existing) rodzajNazwa = existing.nazwaRodzaju;
+        else { newTypeRow = { id: uid('r'), nazwaRodzaju: customName }; db.rodzaje_narzedzi.push(newTypeRow); rodzajNazwa = customName; }
       }
-      const pracownik = isLiq ? 'Magazyn' : (document.getElementById('nt-prac').value || 'Magazyn');
-      const powod = isLiq ? document.getElementById('nt-powod').value : null, dataLik = isLiq ? (document.getElementById('nt-data-lik').value || null) : null, uwagiLik = isLiq ? (document.getElementById('nt-uwagi-lik').value.trim() || null) : null;
+      if (!rodzajNazwa) { showToast('Wybierz rodzaj narzędzia'); return; }
+
+      const pracownik = isLiq ? 'Magazyn' : (document.getElementById('nt-prac')?.value || 'Magazyn');
+      const powod = isLiq ? (document.getElementById('nt-powod')?.value || null) : null;
+      const dataLik = isLiq ? (document.getElementById('nt-data-lik')?.value || null) : null;
+      const uwagiLik = isLiq ? ((document.getElementById('nt-uwagi-lik')?.value || '').trim() || null) : null;
       if (isLiq && (!powod || !dataLik)) { showToast('Uzupełnij powód i datę likwidacji'); return; }
-      const item = { id: uid('n'), kodQr, nrWewnetrzny: document.getElementById('nt-wew').value.trim() || null, nrSeryjny: document.getElementById('nt-ser').value.trim() || null, rodzajNazwa, firma, dataZakupu: document.getElementById('nt-data').value || null, nrFaktury: document.getElementById('nt-fv').value.trim() || null, aktualnyPracownik: pracownik, status, powodLikwidacji: powod, dataLikwidacji: dataLik, uwagiLikwidacja: uwagiLik };
-      db.narzedzia.push(item); saveCache(); closeModal(); render();
-      try { if (isSupabaseConfigured()) { if (newTypeRow) await sbUpsert('rodzaje_narzedzi', toSnakeRodzaj(newTypeRow)); await sbUpsert('narzedzia', toSnakeNarzedzie(item)); } await logEvent(kodQr, isLiq ? 'Likwidacja' : 'Wydanie', pracownik, status, uwagiLik); syncStatus = 'synced'; showToast('Dodano narzędzie: ' + kodQr); }
-      catch { syncStatus = 'error'; showToast('Dodano lokalnie (błąd Supabase)'); }
+
+      const item = {
+        id: uid('n'), kodQr,
+        nrWewnetrzny: (document.getElementById('nt-wew')?.value || '').trim() || null,
+        nrSeryjny: (document.getElementById('nt-ser')?.value || '').trim() || null,
+        rodzajNazwa, firma,
+        dataZakupu: document.getElementById('nt-data')?.value || null,
+        nrFaktury: (document.getElementById('nt-fv')?.value || '').trim() || null,
+        aktualnyPracownik: pracownik, status,
+        powodLikwidacji: powod, dataLikwidacji: dataLik, uwagiLikwidacja: uwagiLik
+      };
+
+      db.narzedzia.push(item);
+      saveCache();
+      closeModal();
+      render();
+
+      try {
+        if (isSupabaseConfigured()) {
+          if (newTypeRow) await sbUpsert('rodzaje_narzedzi', toSnakeRodzaj(newTypeRow));
+          await sbUpsert('narzedzia', toSnakeNarzedzie(item));
+        }
+        await logEvent(kodQr, isLiq ? 'Likwidacja' : 'Wydanie', pracownik, status, uwagiLik);
+        syncStatus = 'synced';
+        showToast('Dodano narzędzie: ' + kodQr);
+      } catch (err) {
+        console.error('submitNewTool error:', err);
+        syncStatus = 'error';
+        showToast('Zapisano lokalnie — Supabase: ' + err.message);
+      }
       render();
     }
 
     function openNewTypeForm() { document.getElementById('modal-root').innerHTML = `<div class="drawer-backdrop" onclick="if(event.target===this) closeModal()"><form class="drawer-panel space-y-4" onsubmit="submitNewType(event)"><div class="flex items-center justify-between"><h2 class="text-lg font-bold">Nowy rodzaj</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div><div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nazwa *</label><input id="type-name" class="input-field" required autofocus /></div><div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Zapisz</button></div></form></div>`; }
-    async function submitNewType(e) { e.preventDefault(); const name = document.getElementById('type-name').value.trim(); if (!name) return; const row = { id: uid('r'), nazwaRodzaju: name }; db.rodzaje_narzedzi.push(row); saveCache(); closeModal(); render(); try { if (isSupabaseConfigured()) await sbUpsert('rodzaje_narzedzi', toSnakeRodzaj(row)); syncStatus = 'synced'; } catch { syncStatus = 'error'; } render(); }
+    async function submitNewType(e) { e.preventDefault(); const name = document.getElementById('type-name').value.trim(); if (!name) return; const row = { id: uid('r'), nazwaRodzaju: name }; db.rodzaje_narzedzi.push(row); saveCache(); closeModal(); render(); try { if (isSupabaseConfigured()) await sbUpsert('rodzaje_narzedzi', toSnakeRodzaj(row)); syncStatus = 'synced'; } catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); } render(); }
     function openNewEmployeeForm() { document.getElementById('modal-root').innerHTML = `<div class="drawer-backdrop" onclick="if(event.target===this) closeModal()"><form class="drawer-panel space-y-4" onsubmit="submitNewEmployee(event)"><div class="flex items-center justify-between"><h2 class="text-lg font-bold">Dodaj pracownika</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div><div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Imię i nazwisko *</label><input id="emp-name" class="input-field" required autofocus /></div><div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Stanowisko</label><input id="emp-role" class="input-field" /></div><div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Zapisz</button></div></form></div>`; }
-    async function submitNewEmployee(e) { e.preventDefault(); const name = document.getElementById('emp-name').value.trim(), role = document.getElementById('emp-role').value.trim(); if (!name) return; const row = { id: uid('p'), imieNazwisko: name, stanowisko: role || null }; db.pracownicy.push(row); saveCache(); closeModal(); render(); try { if (isSupabaseConfigured()) await sbUpsert('pracownicy', toSnakePracownik(row)); syncStatus = 'synced'; } catch { syncStatus = 'error'; } render(); }
+    async function submitNewEmployee(e) { e.preventDefault(); const name = document.getElementById('emp-name').value.trim(), role = document.getElementById('emp-role').value.trim(); if (!name) return; const row = { id: uid('p'), imieNazwisko: name, stanowisko: role || null }; db.pracownicy.push(row); saveCache(); closeModal(); render(); try { if (isSupabaseConfigured()) await sbUpsert('pracownicy', toSnakePracownik(row)); syncStatus = 'synced'; } catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); } render(); }
     function exportBackup() { const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'narzedzia-backup-' + todayISO() + '.json'; a.click(); URL.revokeObjectURL(url); showToast('Pobrano kopię zapasową JSON'); }
     function importBackup(input) { const file = input.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { try { const parsed = JSON.parse(String(reader.result)); if (!Array.isArray(parsed.narzedzia)) throw new Error(); db = { narzedzia: parsed.narzedzia.map(n => ({ ...n, firma: n.firma || DEFAULT_FIRMA })), rodzaje_narzedzi: parsed.rodzaje_narzedzi || [], pracownicy: parsed.pracownicy || [], historia: parsed.historia || [] }; saveCache(); render(); showToast('Zaimportowano JSON'); } catch { showToast('Błąd pliku JSON'); } }; reader.readAsText(file); input.value = ''; }
     function setThemeMode(mode) { state.theme = mode; localStorage.setItem('narzedzia_theme', mode); applyTheme(); render(); }
