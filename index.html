@@ -972,7 +972,7 @@
           t.status = entry.nowyStan;
           t.aktualnyPracownik = 'Magazyn';
           docItems.push({ ...t, statusDoc: entry.nowyStan });
-          await logEvent(t.kodQr, 'Zwrot', grp.osoba, entry.nowyStan, `PW ${number} ·${entry.nowyStan}`, date);
+          await logEvent(t.kodQr, 'Zwrot', grp.osoba, entry.nowyStan, `PW ${number} · ${entry.nowyStan}`, date);
         }
         docs.push({ type: 'PW', firma: grp.firma, number, date, receiver, party: grp.osoba, items: docItems, accessories: {} });
       }
@@ -1076,4 +1076,253 @@
               </div>
               <input type="hidden" id="dt-status-val" value="${esc(tool.status || 'Sprawny')}" />
               <div id="dt-liq-fields" class="space-y-3 pt-2 ${tool.status === 'Likwidacja' ? '' : 'hidden'}">
-                <div><label class="text-xs font-semibold block mb-1" style="color:var(--
+                <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Powód likwidacji *</label><select id="dt-powod" class="input-field"><option value="">Wybierz powód</option>${POWODY.map(p => `<option value="${esc(p)}" ${tool.powodLikwidacji === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div>
+                <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data likwidacji *</label><input id="dt-data-lik" type="date" class="input-field" value="${esc(tool.dataLikwidacji || todayISO())}" /></div>
+                <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Uwagi likwidacji</label><textarea id="dt-uwagi-lik" rows="2" class="input-field">${esc(tool.uwagiLikwidacja || '')}</textarea></div>
+              </div>
+              <button class="btn btn-primary w-full mt-2" onclick="actionSaveStatus('${esc(tool.id)}')">Zapisz status</button>
+            </div>
+            <div class="space-y-2 pt-2">
+              <div class="flex items-center justify-between"><label class="text-sm font-semibold">Historia zdarzeń</label><button class="btn btn-danger !px-3 !py-1 !text-xs" onclick="actionDeleteTool('${esc(tool.id)}')">Usuń narzędzie</button></div>
+              ${events.length === 0 ? `<p class="text-sm" style="color:var(--secondary)">Brak zdarzeń</p>` : `<ul class="space-y-2">${events.map(e => `<li class="rounded-lg p-3 text-sm" style="background:var(--inset)"><p class="font-semibold">${esc(e.typZdarzenia)} · ${esc(e.pracownik || 'Magazyn')}</p><p class="text-xs mt-0.5" style="color:var(--secondary)">${esc(e.dataWydania || e.dataZdania || '')}${e.statusPoZmianie ? ' · ' + esc(e.statusPoZmianie) : ''}${e.uwagi ? ' · ' + esc(e.uwagi) : ''}</p></li>`).join('')}</ul>`}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function selectDetailStatus(status) {
+      document.getElementById('dt-status-val').value = status;
+      document.querySelectorAll('#dt-status-btns button').forEach(btn => { btn.className = btn.getAttribute('data-status') === status ? 'btn btn-primary' : 'btn btn-secondary'; });
+      document.getElementById('dt-liq-fields').classList.toggle('hidden', status !== 'Likwidacja');
+    }
+
+    async function logEvent(kodQr, typ, pracownik, statusPo, uwagi, dateOverride = null) {
+      const d = dateOverride || todayISO();
+      const entry = {
+        id: uid('h'), idZdarzenia: 'ZD-' + String(db.historia.length + 1).padStart(3, '0'),
+        kodQr, typZdarzenia: typ, pracownik,
+        dataWydania: typ === 'Wydanie' ? d : null, dataZdania: typ !== 'Wydanie' ? d : null,
+        statusPoZmianie: statusPo, uwagi: uwagi || null
+      };
+      db.historia.push(entry); saveCache();
+      if (isSupabaseConfigured()) await sbUpsert('historia', toSnakeHistoria(entry));
+    }
+
+    async function actionIssueTool(id) {
+      const tool = db.narzedzia.find(t => t.id === id); if (!tool) return;
+      const emp = document.getElementById('dt-emp').value || 'Magazyn';
+      tool.aktualnyPracownik = emp; saveCache(); closeModal(); render();
+      try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, emp === 'Magazyn' ? 'Zwrot' : 'Wydanie', emp, tool.status || 'Sprawny', null); syncStatus = 'synced'; showToast('Zapisano: ' + emp); }
+      catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); }
+      render();
+    }
+
+    async function actionReturnTool(id) {
+      const tool = db.narzedzia.find(t => t.id === id); if (!tool) return;
+      tool.aktualnyPracownik = 'Magazyn'; saveCache(); closeModal(); render();
+      try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, 'Zwrot', 'Magazyn', tool.status || 'Sprawny', null); syncStatus = 'synced'; showToast('Zwrócono do magazynu'); }
+      catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); }
+      render();
+    }
+
+    async function actionSaveStatus(id) {
+      const tool = db.narzedzia.find(t => t.id === id); if (!tool) return;
+      const status = document.getElementById('dt-status-val').value;
+      let logType = 'Zmiana statusu', logNote = null;
+      if (status === 'Likwidacja') {
+        const powod = document.getElementById('dt-powod').value, dataLik = document.getElementById('dt-data-lik').value || null, uwagi = document.getElementById('dt-uwagi-lik').value.trim();
+        if (!powod || !dataLik) { showToast('Wybierz powód i datę likwidacji'); return; }
+        tool.status = 'Likwidacja'; tool.powodLikwidacji = powod; tool.dataLikwidacji = dataLik; tool.uwagiLikwidacja = uwagi || null; tool.aktualnyPracownik = 'Magazyn';
+        logType = 'Likwidacja'; logNote = uwagi || powod;
+      } else tool.status = status;
+      saveCache(); closeModal(); render();
+      try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, logType, tool.aktualnyPracownik || 'Magazyn', status, logNote); syncStatus = 'synced'; showToast('Status zmieniony'); }
+      catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); }
+      render();
+    }
+
+    async function actionDeleteTool(id) {
+      if (!confirm('Czy na pewno usunąć to narzędzie z bazy?')) return;
+      db.narzedzia = db.narzedzia.filter(t => t.id !== id); state.selectedIds = state.selectedIds.filter(x => x !== id); saveCache(); closeModal(); render();
+      try { if (isSupabaseConfigured()) await sbDelete('narzedzia', id); syncStatus = 'synced'; showToast('Narzędzie usunięte'); }
+      catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); }
+      render();
+    }
+
+    function openNewToolForm(prefilledKod = '') {
+      const rodzajeOpts = db.rodzaje_narzedzi.map(r => `<option value="${esc(r.nazwaRodzaju)}">${esc(r.nazwaRodzaju)}</option>`).join('');
+      const pracOpts = db.pracownicy.filter(p => p.imieNazwisko !== 'Magazyn').map(p => `<option value="${esc(p.imieNazwisko)}">${esc(p.imieNazwisko)}</option>`).join('');
+      const firmaOpts = FIRMY.map(f => `<option value="${esc(f)}" ${f === DEFAULT_FIRMA ? 'selected' : ''}>${esc(f)}</option>`).join('');
+      document.getElementById('modal-root').innerHTML = `
+        <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
+          <form class="drawer-panel space-y-4" onsubmit="submitNewTool(event)">
+            <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Nowe narzędzie</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Firma *</label><select id="nt-firma" class="input-field" required>${firmaOpts}</select></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Kod QR *</label><input id="nt-qr" class="input-field" value="${esc(prefilledKod)}" required /></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nr wewnętrzny</label><input id="nt-wew" class="input-field" /></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nr seryjny</label><input id="nt-ser" class="input-field" /></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Rodzaj *</label><select id="nt-rodzaj" class="input-field" required onchange="toggleNewToolType()"><option value="">Wybierz rodzaj</option>${rodzajeOpts}<option value="__new__">＋ Dodaj nowy rodzaj...</option></select><div id="nt-rodzaj-new-box" class="mt-2 hidden"><input id="nt-rodzaj-new" class="input-field" placeholder="Nazwa nowego rodzaju" /></div></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Pracownik / Lokalizacja</label><select id="nt-prac" class="input-field"><option value="Magazyn">Magazyn</option>${pracOpts}</select></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Status</label><select id="nt-status" class="input-field" onchange="toggleNewToolLiq()">${STATUSES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}</select></div>
+            <div class="grid grid-cols-2 gap-2"><div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data zakupu</label><input id="nt-data" type="date" class="input-field" value="${todayISO()}" /></div><div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nr faktury</label><input id="nt-fv" class="input-field" /></div></div>
+            <div id="nt-liq-box" class="space-y-3 hidden">
+              <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Powód likwidacji *</label><select id="nt-powod" class="input-field"><option value="">Wybierz powód</option>${POWODY.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}</select></div>
+              <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data likwidacji *</label><input id="nt-data-lik" type="date" class="input-field" value="${todayISO()}" /></div>
+              <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Uwagi likwidacji</label><input id="nt-uwagi-lik" class="input-field" /></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Zapisz</button></div>
+          </form>
+        </div>`;
+    }
+    function toggleNewToolType() { const sel = document.getElementById('nt-rodzaj'), box = document.getElementById('nt-rodzaj-new-box'), inp = document.getElementById('nt-rodzaj-new'), isNew = sel.value === '__new__'; box.classList.toggle('hidden', !isNew); inp.required = isNew; if (isNew) inp.focus(); }
+    function toggleNewToolLiq() { document.getElementById('nt-liq-box').classList.toggle('hidden', document.getElementById('nt-status').value !== 'Likwidacja'); }
+
+    async function submitNewTool(e) {
+      e.preventDefault();
+      const submitBtn = e.target?.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const status = document.getElementById('nt-status')?.value || 'Sprawny';
+        const isLiq = status === 'Likwidacja';
+        const kodQr = (document.getElementById('nt-qr')?.value || '').trim();
+        const firma = document.getElementById('nt-firma')?.value || DEFAULT_FIRMA;
+        if (!kodQr) { showToast('Wpisz kod QR'); return; }
+
+        let rodzajNazwa = document.getElementById('nt-rodzaj')?.value || '';
+        let newTypeRow = null;
+        if (rodzajNazwa === '__new__') {
+          const customName = (document.getElementById('nt-rodzaj-new')?.value || '').trim();
+          if (!customName) { showToast('Wpisz nazwę nowego rodzaju'); return; }
+          const existing = db.rodzaje_narzedzi.find(r => (r.nazwaRodzaju || '').trim().toLowerCase() === customName.toLowerCase());
+          if (existing) rodzajNazwa = existing.nazwaRodzaju;
+          else { newTypeRow = { id: uid('r'), nazwaRodzaju: customName }; db.rodzaje_narzedzi.push(newTypeRow); rodzajNazwa = customName; }
+        }
+        if (!rodzajNazwa) { showToast('Wybierz rodzaj narzędzia'); return; }
+
+        const pracownik = isLiq ? 'Magazyn' : (document.getElementById('nt-prac')?.value || 'Magazyn');
+        const powod = isLiq ? (document.getElementById('nt-powod')?.value || null) : null;
+        const dataLik = isLiq ? (document.getElementById('nt-data-lik')?.value || null) : null;
+        const uwagiLik = isLiq ? ((document.getElementById('nt-uwagi-lik')?.value || '').trim() || null) : null;
+        if (isLiq && (!powod || !dataLik)) { showToast('Uzupełnij powód i datę likwidacji'); return; }
+
+        const item = {
+          id: uid('n'), kodQr,
+          nrWewnetrzny: (document.getElementById('nt-wew')?.value || '').trim() || null,
+          nrSeryjny: (document.getElementById('nt-ser')?.value || '').trim() || null,
+          rodzajNazwa, firma,
+          dataZakupu: document.getElementById('nt-data')?.value || null,
+          nrFaktury: (document.getElementById('nt-fv')?.value || '').trim() || null,
+          aktualnyPracownik: pracownik, status,
+          powodLikwidacji: powod, dataLikwidacji: dataLik, uwagiLikwidacja: uwagiLik
+        };
+
+        db.narzedzia.push(item);
+        saveCache();
+        closeModal();
+        render();
+
+        if (!isSupabaseConfigured()) {
+          syncStatus = 'local';
+          showToast('Zapisano lokalnie: ' + kodQr);
+          return;
+        }
+
+        const cloudErrors = [];
+        try {
+          if (newTypeRow) await sbUpsert('rodzaje_narzedzi', toSnakeRodzaj(newTypeRow));
+          await sbUpsert('narzedzia', toSnakeNarzedzie(item));
+        } catch (err) {
+          console.error('narzedzia upsert error:', err);
+          cloudErrors.push('narzedzia: ' + err.message);
+        }
+
+        try {
+          await logEvent(kodQr, isLiq ? 'Likwidacja' : 'Wydanie', pracownik, status, uwagiLik);
+        } catch (err) {
+          console.error('historia log error:', err);
+          cloudErrors.push('historia: ' + err.message);
+        }
+
+        if (cloudErrors.length === 0) {
+          syncStatus = 'synced';
+          showToast('Dodano narzędzie: ' + kodQr);
+        } else {
+          syncStatus = 'error';
+          showToast('Zapisano lokalnie, błąd chmury: ' + cloudErrors.join(' | '));
+        }
+        render();
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    }
+
+    function openNewTypeForm() { document.getElementById('modal-root').innerHTML = `<div class="drawer-backdrop" onclick="if(event.target===this) closeModal()"><form class="drawer-panel space-y-4" onsubmit="submitNewType(event)"><div class="flex items-center justify-between"><h2 class="text-lg font-bold">Nowy rodzaj</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div><div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nazwa *</label><input id="type-name" class="input-field" required autofocus /></div><div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Zapisz</button></div></form></div>`; }
+    async function submitNewType(e) { e.preventDefault(); const name = document.getElementById('type-name').value.trim(); if (!name) return; const row = { id: uid('r'), nazwaRodzaju: name }; db.rodzaje_narzedzi.push(row); saveCache(); closeModal(); render(); try { if (isSupabaseConfigured()) await sbUpsert('rodzaje_narzedzi', toSnakeRodzaj(row)); syncStatus = 'synced'; } catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); } render(); }
+    function openNewEmployeeForm() { document.getElementById('modal-root').innerHTML = `<div class="drawer-backdrop" onclick="if(event.target===this) closeModal()"><form class="drawer-panel space-y-4" onsubmit="submitNewEmployee(event)"><div class="flex items-center justify-between"><h2 class="text-lg font-bold">Dodaj pracownika</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div><div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Imię i nazwisko *</label><input id="emp-name" class="input-field" required autofocus /></div><div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Stanowisko</label><input id="emp-role" class="input-field" /></div><div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Zapisz</button></div></form></div>`; }
+    async function submitNewEmployee(e) { e.preventDefault(); const name = document.getElementById('emp-name').value.trim(), role = document.getElementById('emp-role').value.trim(); if (!name) return; const row = { id: uid('p'), imieNazwisko: name, stanowisko: role || null }; db.pracownicy.push(row); saveCache(); closeModal(); render(); try { if (isSupabaseConfigured()) await sbUpsert('pracownicy', toSnakePracownik(row)); syncStatus = 'synced'; } catch (err) { syncStatus = 'error'; showToast('Lokalnie OK, Supabase: ' + err.message); } render(); }
+    function exportBackup() { const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'narzedzia-backup-' + todayISO() + '.json'; a.click(); URL.revokeObjectURL(url); showToast('Pobrano kopię zapasową JSON'); }
+    function importBackup(input) { const file = input.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { try { const parsed = JSON.parse(String(reader.result)); if (!Array.isArray(parsed.narzedzia)) throw new Error(); db = { narzedzia: parsed.narzedzia.map(n => ({ ...n, firma: n.firma || DEFAULT_FIRMA })), rodzaje_narzedzi: parsed.rodzaje_narzedzi || [], pracownicy: parsed.pracownicy || [], historia: parsed.historia || [] }; saveCache(); render(); showToast('Zaimportowano JSON'); } catch { showToast('Błąd pliku JSON'); } }; reader.readAsText(file); input.value = ''; }
+    function setThemeMode(mode) { state.theme = mode; localStorage.setItem('narzedzia_theme', mode); applyTheme(); render(); }
+
+    function filterToolsBySearch(tools) { const q = state.search.trim().toLowerCase(); if (!q) return tools; return tools.filter(t => [t.kodQr, t.nrWewnetrzny, t.nrSeryjny, t.rodzajNazwa, t.firma, t.aktualnyPracownik].some(v => (v || '').toLowerCase().includes(q))); }
+    function buildGroupsHtml(tools, emptyTitle, emptyDesc) {
+      const filtered = filterToolsBySearch(tools), map = new Map();
+      for (const t of filtered) { const k = t.aktualnyPracownik || 'Magazyn'; if (!map.has(k)) map.set(k, []); map.get(k).push(t); }
+      const groups = [...map.entries()].sort(([a], [b]) => a === 'Magazyn' ? -1 : b === 'Magazyn' ? 1 : a.localeCompare(b, 'pl'));
+      if (!groups.length) return `<div class="panel py-12 px-6 text-center"><p class="font-semibold text-sm">${esc(emptyTitle)}</p><p class="text-sm mt-1" style="color:var(--secondary)">${esc(emptyDesc)}</p></div>`;
+      return groups.map(([owner, items]) => `<section class="space-y-2"><h2 class="text-sm font-semibold" style="color:var(--secondary)">${owner === 'Magazyn' ? '📦 ' : '👤 '}${esc(owner)} · ${items.length}</h2><div class="panel divide-y" style="border-color:var(--border)">${items.map(t => `<div class="flex items-center gap-3 px-4 py-3.5" style="border-color:var(--border-weak)">${state.batchMode ? `<input type="checkbox" ${state.selectedIds.includes(t.id) ? 'checked' : ''} onchange="toggleSelectTool('${esc(t.id)}', event)" class="w-4 h-4 accent-[#c2410c] cursor-pointer" />` : ''}<button type="button" onclick="${state.batchMode ? `toggleSelectTool('${esc(t.id)}')` : `openToolDetail('${esc(t.id)}')`}" class="flex-1 flex items-center justify-between gap-3 text-left hover:opacity-85 transition min-w-0"><div class="min-w-0"><p class="font-semibold text-sm truncate">${esc(t.rodzajNazwa || 'Narzędzie')}</p><p class="text-xs mt-0.5 truncate" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · ${esc(t.kodQr || '')}${t.nrWewnetrzny ? ' · ' + esc(t.nrWewnetrzny) : ''}</p></div><span class="badge ${statusBadgeClass(t.status)}">${esc(t.status || '—')}</span></button></div>`).join('')}</div></section>`).join('');
+    }
+    function renderToolGroups(tools, emptyTitle, emptyDesc) { return `<div class="space-y-4"><input type="search" class="input-field !py-3 !text-base" placeholder="Szukaj po firmie, kodzie QR, numerze lub pracowniku..." value="${esc(state.search)}" oninput="state.search=this.value; renderListOnly()" /><div id="groups-container" class="space-y-5">${buildGroupsHtml(tools, emptyTitle, emptyDesc)}</div></div>`; }
+    function renderListOnly() {
+      const container = document.getElementById('groups-container'); if (!container) return;
+      let tools = [], emptyTitle = 'Brak narzędzi', emptyDesc = 'Dodaj narzędzie przyciskiem powyżej.';
+      if (state.tab === 'narzedzia') tools = db.narzedzia.filter(t => t.status !== 'Likwidacja');
+      else if (state.tab === 'magazyn') { tools = db.narzedzia.filter(t => (t.aktualnyPracownik || 'Magazyn') === 'Magazyn' && t.status === 'Sprawny'); emptyTitle = 'Brak sprawnych narzędzi w magazynie'; }
+      else if (state.tab === 'serwis') { tools = db.narzedzia.filter(t => SERWIS_STATUSES.includes(t.status)); emptyTitle = 'Brak narzędzi w serwisie'; }
+      container.innerHTML = buildGroupsHtml(tools, emptyTitle, emptyDesc);
+    }
+
+    const NAV_ITEMS = [
+      { id: 'narzedzia', label: 'Narzędzia', icon: '🔧' }, { id: 'magazyn', label: 'Magazyn', icon: '📦' },
+      { id: 'serwis', label: 'Serwis', icon: '🛠️' }, { id: 'archiwum', label: 'Archiwum', icon: '🗄️' },
+      { id: 'ustawienia', label: 'Ustawienia', icon: '⚙️' }
+    ];
+    function switchTab(tab) { state.tab = tab; state.search = ''; state.batchMode = false; state.selectedIds = []; render(); window.scrollTo({ top: 0 }); }
+    function renderBatchBar() {
+      if (!state.batchMode && !state.selectedIds.length) return '';
+      return `<div class="fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 panel px-4 py-2.5 flex flex-wrap items-center gap-2 shadow-xl" style="border-color:var(--accent)"><span class="text-xs font-bold mr-1">Zaznaczono: ${state.selectedIds.length}</span><button class="btn btn-primary !py-1.5 !px-3 !text-xs" onclick="openBatchIssueModal()">Wydaj (WZ)</button><button class="btn btn-secondary !py-1.5 !px-3 !text-xs" onclick="openBatchReturnModal()">Przyjmij (PW)</button><button class="btn btn-secondary !py-1.5 !px-3 !text-xs" onclick="clearSelection()">Anuluj</button></div>`;
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      let bodyHtml = '';
+      if (state.tab === 'narzedzia') {
+        const active = db.narzedzia.filter(t => t.status !== 'Likwidacja');
+        bodyHtml = `<div class="flex items-center justify-between gap-2"><h1 class="text-2xl font-bold tracking-tight">Narzędzia</h1><button class="btn ${state.batchMode ? 'btn-primary' : 'btn-secondary'} !py-2 !px-3.5 !text-xs" onclick="toggleBatchMode()">${state.batchMode ? '✓ Tryb zbiorczy' : '☑ Zaznacz wiele'}</button></div><div class="grid grid-cols-2 gap-2"><button class="btn btn-secondary !py-3" onclick="openQrScanner()">📷 Skanuj kod QR</button><button class="btn btn-primary !py-3" onclick="openNewToolForm('')">＋ Dodaj narzędzie</button></div>${renderToolGroups(active, 'Brak narzędzi', 'Dodaj pierwsze narzędzie przyciskiem powyżej.')}`;
+      } else if (state.tab === 'magazyn') {
+        const available = db.narzedzia.filter(t => (t.aktualnyPracownik || 'Magazyn') === 'Magazyn' && t.status === 'Sprawny');
+        bodyHtml = `<div class="flex items-center justify-between gap-2"><h1 class="text-2xl font-bold tracking-tight">Magazyn</h1><button class="btn ${state.batchMode ? 'btn-primary' : 'btn-secondary'} !py-2 !px-3.5 !text-xs" onclick="toggleBatchMode()">${state.batchMode ? '✓ Tryb zbiorczy' : '☑ Zaznacz wiele'}</button></div>${renderToolGroups(available, 'Brak sprawnych narzędzi w magazynie', 'Narzędzia w magazynie ze statusem Sprawny pojawią się tutaj.')}`;
+      } else if (state.tab === 'serwis') {
+        const inService = db.narzedzia.filter(t => SERWIS_STATUSES.includes(t.status));
+        bodyHtml = `<h1 class="text-2xl font-bold tracking-tight">Serwis</h1>${renderToolGroups(inService, 'Brak narzędzi w serwisie', 'Narzędzia do weryfikacji, do naprawy, w naprawie lub na reklamacji pojawią się tutaj.')}`;
+      } else if (state.tab === 'archiwum') {
+        const liq = db.narzedzia.filter(t => t.status === 'Likwidacja');
+        bodyHtml = `<h1 class="text-2xl font-bold tracking-tight">Archiwum</h1>${liq.length === 0 ? `<div class="panel py-12 px-6 text-center"><p class="font-semibold text-sm">Brak zlikwidowanych narzędzi</p></div>` : `<div class="panel divide-y" style="border-color:var(--border)">${liq.map(n => `<div class="px-4 py-3.5 flex items-start justify-between gap-3"><div class="space-y-0.5 text-sm"><p class="font-semibold">${esc(n.rodzajNazwa || 'Narzędzie')}</p><p class="text-xs" style="color:var(--secondary)">${esc(n.firma || DEFAULT_FIRMA)} · ${esc(n.kodQr || '—')} · ${esc(n.nrWewnetrzny || '—')}</p><p class="text-xs">Powód: ${esc(n.powodLikwidacji || '—')}</p><p class="text-xs">Data likwidacji: ${esc(formatDatePL(n.dataLikwidacji))}</p><button class="btn btn-secondary !py-1 !px-3 !text-xs mt-2" onclick="openSingleLiquidationProtocol('${esc(n.id)}')">📄 Protokół zniszczenia (PrZ)</button></div><span class="badge badge-error">Likwidacja</span></div>`).join('')}</div>`}`;
+      } else if (state.tab === 'ustawienia') {
+        bodyHtml = `<h1 class="text-2xl font-bold tracking-tight">Ustawienia</h1><section class="space-y-2"><div class="flex items-center justify-between"><h2 class="text-base font-semibold">Rodzaje narzędzi</h2><button class="btn btn-primary !py-2 !px-4" onclick="openNewTypeForm()">＋ Nowy rodzaj</button></div><div class="panel divide-y" style="border-color:var(--border)">${db.rodzaje_narzedzi.map(r => `<div class="px-4 py-3 text-sm font-medium">${esc(r.nazwaRodzaju)}</div>`).join('')}</div></section><section class="space-y-2"><div class="flex items-center justify-between"><h2 class="text-base font-semibold">Pracownicy</h2><button class="btn btn-primary !py-2 !px-4" onclick="openNewEmployeeForm()">＋ Dodaj pracownika</button></div><div class="panel divide-y" style="border-color:var(--border)">${db.pracownicy.map(p => `<div class="px-4 py-3 flex items-center gap-3"><div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="background:var(--inset);color:var(--accent-ink)">${esc((p.imieNazwisko || '?').split(/\s+/).map(w => w[0]).slice(0,2).join('').toUpperCase())}</div><div><p class="text-sm font-medium">${esc(p.imieNazwisko)}</p>${p.stanowisko ? `<p class="text-xs" style="color:var(--secondary)">${esc(p.stanowisko)}</p>` : ''}</div></div>`).join('')}</div></section><section class="space-y-2"><h2 class="text-base font-semibold">Wygląd</h2><div class="grid grid-cols-3 gap-2"><button class="btn ${state.theme === 'system' ? 'btn-primary' : 'btn-secondary'}" onclick="setThemeMode('system')">System</button><button class="btn ${state.theme === 'light' ? 'btn-primary' : 'btn-secondary'}" onclick="setThemeMode('light')">Jasny</button><button class="btn ${state.theme === 'dark' ? 'btn-primary' : 'btn-secondary'}" onclick="setThemeMode('dark')">Ciemny</button></div></section><section class="space-y-2"><div class="flex items-center justify-between"><h2 class="text-base font-semibold">Baza danych Supabase</h2><span class="badge ${syncStatus === 'synced' ? 'badge-success' : syncStatus === 'error' ? 'badge-error' : 'badge-neutral'}">${syncStatus === 'synced' ? 'Połączono' : syncStatus === 'syncing' ? 'Synchronizacja...' : syncStatus === 'error' ? 'Błąd / Offline' : 'Tylko localStorage'}</span></div><div class="grid grid-cols-2 gap-2"><button class="btn btn-secondary" onclick="syncFromSupabase(true)">↻ Pobierz z Supabase</button><button class="btn btn-primary" onclick="pushAllToSupabase()">↑ Wyślij wszystko</button></div></section><section class="space-y-2"><h2 class="text-base font-semibold">Kopia zapasowa (localStorage)</h2><div class="grid grid-cols-2 gap-2"><button class="btn btn-secondary" onclick="exportBackup()">⬇ Eksportuj JSON</button><label class="btn btn-secondary cursor-pointer">⬆ Importuj JSON<input type="file" accept="application/json,.json" class="hidden" onchange="importBackup(this)" /></label></div></section>`;
+      }
+
+      app.innerHTML = `
+        <nav class="hidden md:flex sticky top-0 z-40 items-center justify-between px-6 h-16 border-b" style="background:var(--bg);border-color:var(--border)"><div class="flex items-center gap-2 font-bold text-base"><span class="w-7 h-7 rounded-lg flex items-center justify-center text-white text-sm" style="background:var(--accent)">🔧</span>Narzędzia</div><div class="flex items-center gap-1">${NAV_ITEMS.map(item => `<button onclick="switchTab('${item.id}')" class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition ${state.tab === item.id ? 'shadow-sm font-semibold' : ''}" style="${state.tab === item.id ? 'background:var(--surface);color:var(--primary)' : 'color:var(--secondary)'}">${item.label}</button>`).join('')}</div><div class="w-24"></div></nav>
+        <main class="max-w-4xl mx-auto px-4 pt-6 space-y-5">${bodyHtml}</main>
+        ${renderBatchBar()}
+        <nav class="md:hidden nav-pill fixed bottom-3 left-1/2 -translate-x-1/2 z-40 rounded-full flex items-center gap-1 p-1 max-w-[calc(100%-16px)] w-[min(420px,calc(100%-16px))]">${NAV_ITEMS.map(item => `<button onclick="switchTab('${item.id}')" class="flex-1 flex flex-col items-center justify-center gap-0.5 rounded-full py-1.5 px-1 text-[10px] font-medium transition" style="${state.tab === item.id ? 'background:rgba(194,65,12,0.12);color:var(--accent-ink);font-weight:700' : 'color:var(--secondary)'}"><span class="text-base leading-none">${item.icon}</span><span class="truncate max-w-full">${item.label}</span></button>`).join('')}</nav>
+      `;
+    }
+
+    render();
+    syncFromSupabase(false);
+  </script>
+</body>
+</html>
