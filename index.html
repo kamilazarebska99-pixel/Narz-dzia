@@ -712,21 +712,23 @@
       if (cb.checked) inp.value = '';
     }
 
-    function openBatchIssueModal() {
-      const selected = db.narzedzia.filter(t => state.selectedIds.includes(t.id) && t.status !== 'Likwidacja');
+    function openBatchIssueModal(preselectedIds = null) {
+      const ids = Array.isArray(preselectedIds) ? preselectedIds : state.selectedIds;
+      const selected = db.narzedzia.filter(t => ids.includes(t.id) && t.status !== 'Likwidacja');
       if (!selected.length) { showToast('Zaznacz narzędzie'); return; }
       const alreadyIssued = selected.filter(t => !isInWarehouse(t));
       if (alreadyIssued.length) { showToast(`Blokada WZ: ${alreadyIssued[0].kodQr} nie zostało zwrócone.`); return; }
       const damaged = selected.filter(t => REPAIR_WARN_STATUSES.includes(t.status));
       const empOpts = db.pracownicy.filter(p => p.imieNazwisko !== 'Magazyn').map(p => `<option value="${esc(p.imieNazwisko)}">${esc(p.imieNazwisko)}</option>`).join('');
       const companies = [...new Set(selected.map(t => t.firma || DEFAULT_FIRMA))];
+      window.__issueIds = selected.map(t => t.id);
 
       document.getElementById('modal-root').innerHTML = `
         <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
           <form class="drawer-panel space-y-4" onsubmit="submitBatchIssue(event)">
             <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Zbiorcze wydanie (WZ)</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div>
             ${damaged.length ? `<div class="p-3 rounded-lg text-xs font-medium" style="background:var(--warning-bg);color:var(--warning-ink)">⚠️ Sprzęt w statusie naprawy/serwisu: ${damaged.map(t => esc(t.kodQr)).join(', ')}</div>` : ''}
-            <p class="text-xs" style="color:var(--secondary)">Powstanie <strong>${companies.length}</strong> dokument(ów) WZ wg firmy.</p>
+            <p class="text-xs" style="color:var(--secondary)">Pozycji: <strong>${selected.length}</strong> · Powstanie <strong>${companies.length}</strong> dokument(ów) WZ wg firmy.</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data wydania</label><input id="wz-date" type="date" class="input-field" value="${todayISO()}" required /></div>
               <div>
@@ -749,7 +751,8 @@
       const date = document.getElementById('wz-date')?.value || todayISO();
       const returnDate = document.getElementById('wz-return-indef')?.checked ? '-' : (document.getElementById('wz-return')?.value || '-');
       const issuer = (document.getElementById('wz-issuer')?.value || '').trim();
-      const selected = db.narzedzia.filter(t => state.selectedIds.includes(t.id) && t.status !== 'Likwidacja' && isInWarehouse(t));
+      const ids = window.__issueIds || state.selectedIds;
+      const selected = db.narzedzia.filter(t => ids.includes(t.id) && t.status !== 'Likwidacja' && isInWarehouse(t));
       if (!selected.length) return;
 
       const damaged = selected.filter(t => REPAIR_WARN_STATUSES.includes(t.status));
@@ -773,16 +776,19 @@
         docs.push(doc);
       }
 
+      window.__issueIds = null;
       saveCache(); clearSelection();
       try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', selected.map(toSnakeNarzedzie)); } catch (err) { console.error(err); }
       openDocumentsModal(docs, 'Zbiorcze dokumenty WZ');
     }
 
-    function openBatchReturnModal() {
-      const selected = db.narzedzia.filter(t => state.selectedIds.includes(t.id) && t.status !== 'Likwidacja');
+    function openBatchReturnModal(preselectedIds = null) {
+      const ids = Array.isArray(preselectedIds) ? preselectedIds : state.selectedIds;
+      const selected = db.narzedzia.filter(t => ids.includes(t.id) && t.status !== 'Likwidacja');
       if (!selected.length) return;
       const alreadyInWarehouse = selected.filter(t => isInWarehouse(t));
       if (alreadyInWarehouse.length) { showToast(`Blokada PW: ${alreadyInWarehouse[0].kodQr} jest już na magazynie.`); return; }
+      window.__returnIds = selected.map(t => t.id);
 
       document.getElementById('modal-root').innerHTML = `
         <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
@@ -805,7 +811,8 @@
       e.preventDefault();
       const date = document.getElementById('pw-date')?.value || todayISO();
       const receiver = (document.getElementById('pw-receiver')?.value || '').trim();
-      const selected = db.narzedzia.filter(t => state.selectedIds.includes(t.id) && t.status !== 'Likwidacja' && !isInWarehouse(t));
+      const ids = window.__returnIds || state.selectedIds;
+      const selected = db.narzedzia.filter(t => ids.includes(t.id) && t.status !== 'Likwidacja' && !isInWarehouse(t));
       if (!selected.length) return;
       const stateById = new Map();
       document.querySelectorAll('[data-ret-id]').forEach(sel => stateById.set(sel.getAttribute('data-ret-id'), sel.value));
@@ -833,9 +840,55 @@
         docs.push(doc);
       }
 
+      window.__returnIds = null;
       saveCache(); clearSelection();
       try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', selected.map(toSnakeNarzedzie)); } catch (err) { console.error(err); }
       openDocumentsModal(docs, 'Zbiorcze dokumenty PW');
+    }
+
+    function openLiquidationModal(toolId) {
+      const tool = db.narzedzia.find(t => t.id === toolId);
+      if (!tool) { showToast('Nie znaleziono narzędzia'); return; }
+      window.__liqToolId = tool.id;
+      document.getElementById('modal-root').innerHTML = `
+        <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
+          <form class="drawer-panel space-y-4" onsubmit="submitLiquidationModal(event)">
+            <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Likwidacja urządzenia (PrZ)</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div>
+            <div class="panel p-3.5 text-sm">
+              <p class="font-bold">${esc(tool.rodzajNazwa)} · ${esc(tool.kodQr)}</p>
+              <p class="text-xs" style="color:var(--secondary)">${esc(tool.firma || DEFAULT_FIRMA)} · SN: ${esc(tool.nrSeryjny || '—')}</p>
+            </div>
+            <div class="p-3 rounded-lg text-xs font-semibold" style="background:var(--error-bg);color:var(--error-ink)">⚠️ Ta operacja zmieni status na „Likwidacja” i wygeneruje protokół zniszczeń PrZ.</div>
+            <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer"><input id="liq-m-confirm" type="checkbox" required /> Potwierdzam likwidację urządzenia</label>
+            <div><label class="text-xs font-semibold block mb-1">Powód likwidacji</label><select id="liq-m-powod" class="input-field">${POWODY.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}</select></div>
+            <div><label class="text-xs font-semibold block mb-1">Data likwidacji</label><input id="liq-m-data" type="date" class="input-field" value="${todayISO()}" required /></div>
+            <div><label class="text-xs font-semibold block mb-1">Opis / uwagi</label><textarea id="liq-m-uwagi" rows="3" class="input-field" placeholder="Uzasadnienie likwidacji"></textarea></div>
+            <div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-danger">Zlikwiduj i generuj PrZ</button></div>
+          </form>
+        </div>
+      `;
+    }
+
+    async function submitLiquidationModal(e) {
+      e.preventDefault();
+      const tool = db.narzedzia.find(t => t.id === window.__liqToolId);
+      if (!tool) return;
+      if (!document.getElementById('liq-m-confirm')?.checked) { showToast('Potwierdź likwidację.'); return; }
+      const powod = document.getElementById('liq-m-powod')?.value || 'Utylizacja';
+      const dataLik = document.getElementById('liq-m-data')?.value || todayISO();
+      const uwagi = (document.getElementById('liq-m-uwagi')?.value || '').trim();
+      tool.status = 'Likwidacja';
+      tool.powodLikwidacji = powod;
+      tool.dataLikwidacji = dataLik;
+      tool.uwagiLikwidacja = uwagi || null;
+      tool.aktualnyPracownik = 'Magazyn';
+      saveCache(); render();
+      try {
+        if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool));
+        await logEvent(tool.kodQr, 'Likwidacja', 'Magazyn', 'Likwidacja', uwagi || powod, dataLik);
+      } catch (err) { console.error(err); }
+      window.__liqToolId = null;
+      openSingleLiquidationProtocol(tool.id);
     }
 
     function openSingleLiquidationProtocol(id) {
@@ -849,15 +902,242 @@
       openDocumentsModal([doc], 'Protokół zniszczenia (PrZ)');
     }
 
+    // --- Skaner QR z trybami sesji (WZ / PW / LIKWIDACJA) ---
     let qrStream = null, qrTimer = null, qrActive = false;
-    function stopScanner() { qrActive = false; clearTimeout(qrTimer); qrStream?.getTracks().forEach(t => t.stop()); qrStream = null; }
-    function openQrScanner() {
-      document.getElementById('modal-root').innerHTML = `<div class="drawer-backdrop" onclick="if(event.target===this) closeModal()"><div class="drawer-panel space-y-4"><div class="flex items-center justify-between"><h2 class="text-lg font-bold">Skanuj kod QR</h2><button class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div><input id="qr-manual" class="input-field" placeholder="np. NRZ-001" /><div class="grid grid-cols-2 gap-2"><button class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button class="btn btn-primary" onclick="submitManualQr()">Dalej</button></div></div></div>`;
+    let scanSession = { mode: 'WZ', items: [], unknownCode: null, returnToScanAfterAdd: false };
+
+    function stopScanner() {
+      qrActive = false;
+      clearTimeout(qrTimer);
+      qrStream?.getTracks().forEach(t => t.stop());
+      qrStream = null;
     }
-    function submitManualQr() { const v = (document.getElementById('qr-manual')?.value || '').trim(); if (!v) return; closeModal(); handleQrCode(v); }
-    function handleQrCode(code) {
-      const found = db.narzedzia.find(t => (t.kodQr || '').trim().toLowerCase() === String(code).trim().toLowerCase());
-      if (found) openToolDetail(found.id); else openNewToolForm(code);
+
+    function openQrScanner(presetMode = null, keepItems = false) {
+      stopScanner();
+      scanSession = {
+        mode: presetMode || 'WZ',
+        items: keepItems ? scanSession.items : [],
+        unknownCode: null,
+        returnToScanAfterAdd: false
+      };
+      renderScannerModal();
+      startCameraDetector();
+    }
+
+    function setScanMode(mode) {
+      stopScanner();
+      scanSession.mode = mode;
+      scanSession.unknownCode = null;
+      if (mode === 'LIKWIDACJA' && scanSession.items.length > 1) {
+        scanSession.items = scanSession.items.slice(0, 1);
+      }
+      renderScannerModal();
+      startCameraDetector();
+    }
+
+    function renderScannerModal() {
+      const mode = scanSession.mode;
+      const unknown = scanSession.unknownCode;
+      const scannedTools = scanSession.items
+        .map(id => db.narzedzia.find(t => t.id === id))
+        .filter(Boolean);
+
+      const modeInfo = {
+        WZ: 'Zbiorcze wydanie — zeskanuj wszystkie kody QR, a następnie zatwierdź i wygeneruj WZ.',
+        PW: 'Zbiorcze przyjęcie — zeskanuj wszystkie kody QR, a następnie zatwierdź i wygeneruj PW.',
+        LIKWIDACJA: 'Likwidacja pojedyncza — zeskanuj kod QR urządzenia, aby wystawić protokół PrZ.'
+      };
+
+      document.getElementById('modal-root').innerHTML = `
+        <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
+          <div class="drawer-panel space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold">Skaner QR</h2>
+              <button class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
+            </div>
+
+            <div class="panel p-3 space-y-2">
+              <p class="text-xs font-semibold" style="color:var(--secondary)">Wybierz tryb operacji:</p>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" class="btn ${mode === 'WZ' ? 'btn-primary' : 'btn-secondary'} !text-xs !py-2" onclick="setScanMode('WZ')">Zbiorcze WZ</button>
+                <button type="button" class="btn ${mode === 'PW' ? 'btn-primary' : 'btn-secondary'} !text-xs !py-2" onclick="setScanMode('PW')">Zbiorcze PW</button>
+                <button type="button" class="btn ${mode === 'LIKWIDACJA' ? 'btn-primary' : 'btn-secondary'} !text-xs !py-2" onclick="setScanMode('LIKWIDACJA')">Likwidacja</button>
+              </div>
+              <p class="text-xs" style="color:var(--secondary)">${modeInfo[mode]}</p>
+            </div>
+
+            ${unknown ? `
+              <div class="panel p-4 space-y-3" style="border-color:var(--warning-ink);background:var(--warning-bg)">
+                <p class="text-sm font-bold" style="color:var(--warning-ink)">⚠️ Brak kodu QR w bazie: ${esc(unknown)}</p>
+                <p class="text-xs" style="color:var(--primary)">Nie znaleziono urządzenia o takim kodzie. Chcesz je pominąć czy wprowadzić na stan?</p>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" class="btn btn-secondary" onclick="skipUnknownQr()">Pomiń</button>
+                  <button type="button" class="btn btn-primary" onclick="addUnknownQrToStock()">Wprowadź na stan</button>
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="panel overflow-hidden relative" style="background:#000">
+              <video id="qr-video" autoplay playsinline muted class="w-full max-h-56 object-cover block"></video>
+              <p id="qr-cam-status" class="text-xs px-3 py-2" style="color:#fff;background:rgba(0,0,0,0.65)">Uruchamianie kamery lub wpisz kod ręcznie poniżej...</p>
+            </div>
+
+            <form class="flex gap-2" onsubmit="submitScannerManualCode(event)">
+              <input id="qr-manual" class="input-field" placeholder="Wpisz lub zeskanuj kod QR, np. NRZ-001" autocomplete="off" />
+              <button type="submit" class="btn btn-secondary shrink-0">Dodaj</button>
+            </form>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wide" style="color:var(--secondary)">Zeskanowane (${scannedTools.length})</span>
+                ${scannedTools.length ? `<button type="button" class="text-xs font-semibold" style="color:var(--error-ink)" onclick="clearScanSession()">Wyczyść listę</button>` : ''}
+              </div>
+              ${scannedTools.length ? `
+                <div class="panel divide-y">
+                  ${scannedTools.map(t => `
+                    <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <p class="text-sm font-semibold truncate">${esc(t.rodzajNazwa)} · ${esc(t.kodQr)}</p>
+                        <p class="text-xs" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · ${esc(t.aktualnyPracownik || 'Magazyn')} · ${esc(t.status)}</p>
+                      </div>
+                      <button type="button" class="btn btn-secondary !py-1 !px-2.5 !text-xs" onclick="removeScannedTool('${esc(t.id)}')">Usuń</button>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : `<div class="panel p-4 text-center text-xs" style="color:var(--secondary)">Brak zeskanowanych kodów w tej sesji.</div>`}
+            </div>
+
+            <div class="pt-2">
+              <button type="button" class="btn btn-primary w-full !py-3" ${scannedTools.length ? '' : 'disabled'} onclick="confirmScanSession()">
+                ${mode === 'WZ' ? 'Zatwierdź i wygeneruj WZ' : mode === 'PW' ? 'Zatwierdź i wygeneruj PW' : 'Zatwierdź i przejdź do likwidacji (PrZ)'}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function startCameraDetector() {
+      const video = document.getElementById('qr-video');
+      const statusEl = document.getElementById('qr-cam-status');
+      if (!navigator.mediaDevices?.getUserMedia || !video) {
+        if (statusEl) statusEl.textContent = 'Kamera niedostępna — użyj pola ręcznego.';
+        return;
+      }
+      try {
+        qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        video.srcObject = qrStream;
+        qrActive = true;
+        const hasDetector = typeof window.BarcodeDetector === 'function';
+        const detector = hasDetector ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+        if (statusEl) statusEl.textContent = hasDetector ? 'Skanowanie aktywne...' : 'Podgląd kamery aktywny (wpisz kod ręcznie, jeśli nie czyta).';
+
+        let lastCode = '', lastAt = 0;
+        const tick = async () => {
+          if (!qrActive || !video) return;
+          if (detector && video.readyState >= 2) {
+            try {
+              const codes = await detector.detect(video);
+              const raw = (codes?.[0]?.rawValue || '').trim();
+              const now = Date.now();
+              if (raw && (raw !== lastCode || now - lastAt > 1800)) {
+                lastCode = raw;
+                lastAt = now;
+                processScannedCode(raw);
+              }
+            } catch {}
+          }
+          qrTimer = setTimeout(tick, 350);
+        };
+        tick();
+      } catch {
+        if (statusEl) statusEl.textContent = 'Brak dostępu do kamery — użyj pola ręcznego.';
+      }
+    }
+
+    function submitScannerManualCode(e) {
+      e.preventDefault();
+      const inp = document.getElementById('qr-manual');
+      const code = (inp?.value || '').trim();
+      if (!code) return;
+      if (inp) inp.value = '';
+      processScannedCode(code);
+    }
+
+    function processScannedCode(code) {
+      const normalized = String(code).trim().toLowerCase();
+      const found = db.narzedzia.find(t => (t.kodQr || '').trim().toLowerCase() === normalized);
+      if (!found) {
+        scanSession.unknownCode = code.trim();
+        renderScannerModal();
+        startCameraDetector();
+        return;
+      }
+
+      scanSession.unknownCode = null;
+      if (found.status === 'Likwidacja') {
+        showToast(`Urządzenie ${found.kodQr} jest już zlikwidowane.`);
+        return;
+      }
+
+      if (scanSession.mode === 'WZ' && !isInWarehouse(found)) {
+        showToast(`Blokada WZ: ${found.kodQr} nie jest na magazynie (${found.aktualnyPracownik}).`);
+        return;
+      }
+      if (scanSession.mode === 'PW' && isInWarehouse(found)) {
+        showToast(`Blokada PW: ${found.kodQr} jest już na magazynie.`);
+        return;
+      }
+
+      if (scanSession.mode === 'LIKWIDACJA') {
+        scanSession.items = [found.id];
+      } else if (!scanSession.items.includes(found.id)) {
+        scanSession.items.push(found.id);
+      }
+      showToast(`Dodano: ${found.kodQr}`);
+      renderScannerModal();
+      startCameraDetector();
+    }
+
+    function skipUnknownQr() {
+      scanSession.unknownCode = null;
+      renderScannerModal();
+      startCameraDetector();
+    }
+
+    function addUnknownQrToStock() {
+      const code = scanSession.unknownCode || '';
+      scanSession.unknownCode = null;
+      scanSession.returnToScanAfterAdd = true;
+      stopScanner();
+      openNewToolForm(code);
+    }
+
+    function removeScannedTool(id) {
+      scanSession.items = scanSession.items.filter(x => x !== id);
+      renderScannerModal();
+      startCameraDetector();
+    }
+
+    function clearScanSession() {
+      scanSession.items = [];
+      scanSession.unknownCode = null;
+      renderScannerModal();
+      startCameraDetector();
+    }
+
+    function confirmScanSession() {
+      const ids = scanSession.items.slice();
+      if (!ids.length) return;
+      stopScanner();
+      if (scanSession.mode === 'WZ') {
+        openBatchIssueModal(ids);
+      } else if (scanSession.mode === 'PW') {
+        openBatchReturnModal(ids);
+      } else {
+        openLiquidationModal(ids[0]);
+      }
     }
 
     function openToolDetail(id) {
@@ -1154,10 +1434,16 @@
 
       db.narzedzia.push(item);
       saveCache();
+      const shouldReturnToScan = scanSession.returnToScanAfterAdd;
+      scanSession.returnToScanAfterAdd = false;
       closeModal();
       render();
       try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(item)); } catch (err) { console.error(err); }
       showToast('Dodano narzędzie');
+      if (shouldReturnToScan) {
+        openQrScanner(scanSession.mode, true);
+        processScannedCode(item.kodQr);
+      }
     }
 
     function openNewTypeForm() { document.getElementById('modal-root').innerHTML = `<div class="drawer-backdrop" onclick="if(event.target===this) closeModal()"><form class="drawer-panel space-y-4" onsubmit="submitNewType(event)"><h2 class="text-lg font-bold">Nowy rodzaj</h2><input id="type-name" class="input-field" required /><button type="submit" class="btn btn-primary w-full">Zapisz</button></form></div>`; }
