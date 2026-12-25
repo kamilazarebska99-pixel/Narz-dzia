@@ -990,16 +990,152 @@
       showToast('Zapisano status');
     }
 
+    function toggleInlineNewType() {
+      const box = document.getElementById('nt-new-type-box');
+      if (!box) return;
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('nt-new-type-input')?.focus();
+      }
+    }
+
+    async function addInlineTypeInToolForm() {
+      const input = document.getElementById('nt-new-type-input');
+      const select = document.getElementById('nt-rodzaj');
+      const box = document.getElementById('nt-new-type-box');
+      const name = (input?.value || '').trim();
+      if (!name) { showToast('Wpisz nazwę nowego rodzaju.'); return; }
+
+      const existing = db.rodzaje_narzedzi.find(r => r.nazwaRodzaju.toLowerCase() === name.toLowerCase());
+      let chosenName = name;
+      if (!existing) {
+        const row = { id: uid('r'), nazwaRodzaju: name };
+        db.rodzaje_narzedzi.push(row);
+        saveCache();
+        try { if (isSupabaseConfigured()) await sbUpsert('rodzaje_narzedzi', toSnakeRodzaj(row)); } catch (err) { console.error(err); }
+      } else {
+        chosenName = existing.nazwaRodzaju;
+      }
+
+      if (select) {
+        const hasOpt = [...select.options].some(o => o.value === chosenName);
+        if (!hasOpt) {
+          const opt = document.createElement('option');
+          opt.value = chosenName;
+          opt.textContent = chosenName;
+          select.appendChild(opt);
+        }
+        select.value = chosenName;
+      }
+      if (input) input.value = '';
+      box?.classList.add('hidden');
+      showToast(`Dodano rodzaj: ${chosenName}`);
+    }
+
     function openNewToolForm(prefilledKod = '') {
       const rodzajeOpts = db.rodzaje_narzedzi.map(r => `<option value="${esc(r.nazwaRodzaju)}">${esc(r.nazwaRodzaju)}</option>`).join('');
       const pracOpts = db.pracownicy.filter(p => p.imieNazwisko !== 'Magazyn').map(p => `<option value="${esc(p.imieNazwisko)}">${esc(p.imieNazwisko)}</option>`).join('');
       const firmaOpts = FIRMY.map(f => `<option value="${esc(f)}" ${f === DEFAULT_FIRMA ? 'selected' : ''}>${esc(f)}</option>`).join('');
-      document.getElementById('modal-root').innerHTML = `<div class="drawer-backdrop" onclick="if(event.target===this) closeModal()"><form class="drawer-panel space-y-4" onsubmit="submitNewTool(event)"><div class="flex items-center justify-between"><h2 class="text-lg font-bold">Nowe narzędzie</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div><div><label class="text-xs font-semibold block mb-1">Firma *</label><select id="nt-firma" class="input-field">${firmaOpts}</select></div><div><label class="text-xs font-semibold block mb-1">Kod QR *</label><input id="nt-qr" class="input-field" value="${esc(prefilledKod)}" required /></div><div><label class="text-xs font-semibold block mb-1">Rodzaj *</label><select id="nt-rodzaj" class="input-field" required>${rodzajeOpts}</select></div><div><label class="text-xs font-semibold block mb-1">Pracownik</label><select id="nt-prac" class="input-field"><option value="Magazyn">Magazyn</option>${pracOpts}</select></div><div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Zapisz</button></div></form></div>`;
+      const statusOpts = STATUSES.map(s => `<option value="${esc(s)}" ${s === 'Sprawny' ? 'selected' : ''}>${esc(s)}</option>`).join('');
+
+      document.getElementById('modal-root').innerHTML = `
+        <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
+          <form class="drawer-panel space-y-4" onsubmit="submitNewTool(event)">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold">Nowe narzędzie</h2>
+              <button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
+            </div>
+            <div>
+              <label class="text-xs font-semibold block mb-1">Firma *</label>
+              <select id="nt-firma" class="input-field">${firmaOpts}</select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs font-semibold block mb-1">Kod QR *</label>
+                <input id="nt-qr" class="input-field" value="${esc(prefilledKod)}" required />
+              </div>
+              <div>
+                <label class="text-xs font-semibold block mb-1">Nr wewnętrzny</label>
+                <input id="nt-nr-wew" class="input-field" placeholder="opcjonalnie" />
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label class="text-xs font-semibold">Rodzaj *</label>
+                <button type="button" class="text-xs font-semibold" style="color:var(--accent-ink)" onclick="toggleInlineNewType()">＋ Nowy rodzaj</button>
+              </div>
+              <select id="nt-rodzaj" class="input-field" required>
+                ${rodzajeOpts || '<option value="">Brak — dodaj nowy rodzaj</option>'}
+              </select>
+              <div id="nt-new-type-box" class="hidden mt-2 flex gap-2">
+                <input id="nt-new-type-input" class="input-field" placeholder="np. Młotowiertarka" />
+                <button type="button" class="btn btn-secondary shrink-0" onclick="addInlineTypeInToolForm()">Dodaj</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs font-semibold block mb-1">Numer seryjny</label>
+                <input id="nt-sn" class="input-field" placeholder="np. SN-12345" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold block mb-1">Status początkowy *</label>
+                <select id="nt-status" class="input-field" required>${statusOpts}</select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs font-semibold block mb-1">Data zakupu</label>
+                <input id="nt-data-zakupu" type="date" class="input-field" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold block mb-1">Nr faktury</label>
+                <input id="nt-faktura" class="input-field" placeholder="np. FV 12/2026" />
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-semibold block mb-1">Pracownik / miejsce</label>
+              <select id="nt-prac" class="input-field">
+                <option value="Magazyn">Magazyn</option>
+                ${pracOpts}
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2">
+              <button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button>
+              <button type="submit" class="btn btn-primary">Zapisz</button>
+            </div>
+          </form>
+        </div>
+      `;
     }
+
     async function submitNewTool(e) {
       e.preventDefault();
-      const item = { id: uid('n'), kodQr: document.getElementById('nt-qr').value.trim(), rodzajNazwa: document.getElementById('nt-rodzaj').value, firma: document.getElementById('nt-firma').value, aktualnyPracownik: document.getElementById('nt-prac').value, status: 'Sprawny' };
-      db.narzedzia.push(item); saveCache(); closeModal(); render();
+      const rodzajNazwa = (document.getElementById('nt-rodzaj')?.value || '').trim();
+      if (!rodzajNazwa) {
+        showToast('Wybierz lub dodaj rodzaj narzędzia.');
+        return;
+      }
+
+      const item = {
+        id: uid('n'),
+        kodQr: document.getElementById('nt-qr').value.trim(),
+        nrWewnetrzny: (document.getElementById('nt-nr-wew')?.value || '').trim() || null,
+        nrSeryjny: (document.getElementById('nt-sn')?.value || '').trim() || null,
+        rodzajNazwa,
+        firma: document.getElementById('nt-firma').value,
+        dataZakupu: document.getElementById('nt-data-zakupu')?.value || null,
+        nrFaktury: (document.getElementById('nt-faktura')?.value || '').trim() || null,
+        aktualnyPracownik: document.getElementById('nt-prac').value,
+        status: document.getElementById('nt-status')?.value || 'Sprawny',
+        powodLikwidacji: null,
+        dataLikwidacji: null,
+        uwagiLikwidacja: null
+      };
+
+      db.narzedzia.push(item);
+      saveCache();
+      closeModal();
+      render();
       try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(item)); } catch (err) { console.error(err); }
       showToast('Dodano narzędzie');
     }
@@ -1030,7 +1166,6 @@
       if (isSupabaseConfigured()) {
         syncStatus = 'syncing'; lastSupabaseError = ''; render();
         try {
-          // Kolejność uwzględnia ewentualne klucze obce (historia -> narzedzia -> pracownicy, rodzaje_narzedzi)
           await sbDeleteAll('historia');
           await sbDeleteAll('narzedzia');
           await sbDeleteAll('pracownicy');
