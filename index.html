@@ -874,6 +874,12 @@
               <div><h2 class="text-xl font-bold">${esc(tool.rodzajNazwa)}</h2><p class="text-sm" style="color:var(--secondary)">${esc(tool.kodQr)} · ${esc(tool.firma || DEFAULT_FIRMA)}</p></div>
               <button class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
             </div>
+            <div class="panel p-3.5 grid grid-cols-2 gap-2 text-xs">
+              <div><span style="color:var(--secondary)">Nr wewnętrzny:</span> <strong>${esc(tool.nrWewnetrzny || '—')}</strong></div>
+              <div><span style="color:var(--secondary)">Nr seryjny:</span> <strong>${esc(tool.nrSeryjny || '—')}</strong></div>
+              <div><span style="color:var(--secondary)">Data zakupu:</span> <strong>${esc(tool.dataZakupu ? formatDateDot(tool.dataZakupu) : '—')}</strong></div>
+              <div><span style="color:var(--secondary)">Nr faktury:</span> <strong>${esc(tool.nrFaktury || '—')}</strong></div>
+            </div>
             ${isRepairStatus ? `<div class="p-3 rounded-lg text-xs font-medium" style="background:var(--warning-bg);color:var(--warning-ink)">⚠️ Sprzęt ma status <strong>${esc(tool.status)}</strong>.</div>` : ''}
             <div class="panel p-3.5 space-y-3">
               <label class="text-sm font-semibold block">Ruch magazynowy</label>
@@ -1045,60 +1051,73 @@
               <h2 class="text-lg font-bold">Nowe narzędzie</h2>
               <button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
             </div>
-            <div>
-              <label class="text-xs font-semibold block mb-1">Firma *</label>
-              <select id="nt-firma" class="input-field">${firmaOpts}</select>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+
+            <div class="panel p-3.5 space-y-3">
+              <p class="text-xs font-bold uppercase tracking-wide" style="color:var(--secondary)">Identyfikacja</p>
               <div>
-                <label class="text-xs font-semibold block mb-1">Kod QR *</label>
-                <input id="nt-qr" class="input-field" value="${esc(prefilledKod)}" required />
+                <label class="text-xs font-semibold block mb-1">Firma *</label>
+                <select id="nt-firma" class="input-field">${firmaOpts}</select>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="text-xs font-semibold block mb-1">Kod QR *</label>
+                  <input id="nt-qr" class="input-field" value="${esc(prefilledKod)}" placeholder="np. NRZ-001" required />
+                </div>
+                <div>
+                  <label class="text-xs font-semibold block mb-1">Nr wewnętrzny</label>
+                  <input id="nt-nr-wew" class="input-field" placeholder="np. INV-2026-01" />
+                </div>
               </div>
               <div>
-                <label class="text-xs font-semibold block mb-1">Nr wewnętrzny</label>
-                <input id="nt-nr-wew" class="input-field" placeholder="opcjonalnie" />
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <label class="text-xs font-semibold">Rodzaj *</label>
+                  <button type="button" class="text-xs font-semibold" style="color:var(--accent-ink)" onclick="toggleInlineNewType()">＋ Nowy rodzaj</button>
+                </div>
+                <select id="nt-rodzaj" class="input-field" required>
+                  ${rodzajeOpts || '<option value="">Brak — dodaj nowy rodzaj</option>'}
+                </select>
+                <div id="nt-new-type-box" class="hidden mt-2 flex gap-2">
+                  <input id="nt-new-type-input" class="input-field" placeholder="np. Młotowiertarka" />
+                  <button type="button" class="btn btn-secondary shrink-0" onclick="addInlineTypeInToolForm()">Dodaj</button>
+                </div>
               </div>
-            </div>
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-1">
-                <label class="text-xs font-semibold">Rodzaj *</label>
-                <button type="button" class="text-xs font-semibold" style="color:var(--accent-ink)" onclick="toggleInlineNewType()">＋ Nowy rodzaj</button>
-              </div>
-              <select id="nt-rodzaj" class="input-field" required>
-                ${rodzajeOpts || '<option value="">Brak — dodaj nowy rodzaj</option>'}
-              </select>
-              <div id="nt-new-type-box" class="hidden mt-2 flex gap-2">
-                <input id="nt-new-type-input" class="input-field" placeholder="np. Młotowiertarka" />
-                <button type="button" class="btn btn-secondary shrink-0" onclick="addInlineTypeInToolForm()">Dodaj</button>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
                 <label class="text-xs font-semibold block mb-1">Numer seryjny</label>
                 <input id="nt-sn" class="input-field" placeholder="np. SN-12345" />
               </div>
-              <div>
-                <label class="text-xs font-semibold block mb-1">Status początkowy *</label>
-                <select id="nt-status" class="input-field" required>${statusOpts}</select>
+            </div>
+
+            <div class="panel p-3.5 space-y-3">
+              <p class="text-xs font-bold uppercase tracking-wide" style="color:var(--secondary)">Zakup i ewidencja</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="text-xs font-semibold block mb-1">Data zakupu</label>
+                  <input id="nt-data-zakupu" type="date" class="input-field" />
+                </div>
+                <div>
+                  <label class="text-xs font-semibold block mb-1">Nr faktury</label>
+                  <input id="nt-faktura" class="input-field" placeholder="np. FV 12/2026" />
+                </div>
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div>
-                <label class="text-xs font-semibold block mb-1">Data zakupu</label>
-                <input id="nt-data-zakupu" type="date" class="input-field" />
-              </div>
-              <div>
-                <label class="text-xs font-semibold block mb-1">Nr faktury</label>
-                <input id="nt-faktura" class="input-field" placeholder="np. FV 12/2026" />
+
+            <div class="panel p-3.5 space-y-3">
+              <p class="text-xs font-bold uppercase tracking-wide" style="color:var(--secondary)">Status i przypisanie</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="text-xs font-semibold block mb-1">Status narzędzia *</label>
+                  <select id="nt-status" class="input-field" required>${statusOpts}</select>
+                </div>
+                <div>
+                  <label class="text-xs font-semibold block mb-1">Pracownik / miejsce</label>
+                  <select id="nt-prac" class="input-field">
+                    <option value="Magazyn">Magazyn</option>
+                    ${pracOpts}
+                  </select>
+                </div>
               </div>
             </div>
-            <div>
-              <label class="text-xs font-semibold block mb-1">Pracownik / miejsce</label>
-              <select id="nt-prac" class="input-field">
-                <option value="Magazyn">Magazyn</option>
-                ${pracOpts}
-              </select>
-            </div>
+
             <div class="grid grid-cols-2 gap-2 pt-2">
               <button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button>
               <button type="submit" class="btn btn-primary">Zapisz</button>
@@ -1116,6 +1135,7 @@
         return;
       }
 
+      const status = document.getElementById('nt-status')?.value || 'Sprawny';
       const item = {
         id: uid('n'),
         kodQr: document.getElementById('nt-qr').value.trim(),
@@ -1126,7 +1146,7 @@
         dataZakupu: document.getElementById('nt-data-zakupu')?.value || null,
         nrFaktury: (document.getElementById('nt-faktura')?.value || '').trim() || null,
         aktualnyPracownik: document.getElementById('nt-prac').value,
-        status: document.getElementById('nt-status')?.value || 'Sprawny',
+        status,
         powodLikwidacji: null,
         dataLikwidacji: null,
         uwagiLikwidacja: null
@@ -1202,13 +1222,13 @@
       render();
     }
 
-    function filterToolsBySearch(tools) { const q = state.search.trim().toLowerCase(); if (!q) return tools; return tools.filter(t => [t.kodQr, t.rodzajNazwa, t.firma, t.aktualnyPracownik].some(v => (v || '').toLowerCase().includes(q))); }
+    function filterToolsBySearch(tools) { const q = state.search.trim().toLowerCase(); if (!q) return tools; return tools.filter(t => [t.kodQr, t.rodzajNazwa, t.firma, t.aktualnyPracownik, t.nrSeryjny, t.nrFaktury, t.nrWewnetrzny].some(v => (v || '').toLowerCase().includes(q))); }
     function buildGroupsHtml(tools, emptyTitle, emptyDesc) {
       const filtered = filterToolsBySearch(tools), map = new Map();
       for (const t of filtered) { const k = t.aktualnyPracownik || 'Magazyn'; if (!map.has(k)) map.set(k, []); map.get(k).push(t); }
       const groups = [...map.entries()].sort(([a], [b]) => a === 'Magazyn' ? -1 : b === 'Magazyn' ? 1 : a.localeCompare(b, 'pl'));
       if (!groups.length) return `<div class="panel py-12 px-6 text-center"><p class="font-semibold text-sm">${esc(emptyTitle)}</p><p class="text-sm mt-1" style="color:var(--secondary)">${esc(emptyDesc)}</p></div>`;
-      return groups.map(([owner, items]) => `<section class="space-y-2"><h2 class="text-sm font-semibold" style="color:var(--secondary)">${owner === 'Magazyn' ? '📦 ' : '👤 '}${esc(owner)} · ${items.length}</h2><div class="panel divide-y" style="border-color:var(--border)">${items.map(t => `<div class="flex items-center gap-3 px-4 py-3.5">${state.batchMode ? `<input type="checkbox" ${state.selectedIds.includes(t.id) ? 'checked' : ''} onchange="toggleSelectTool('${esc(t.id)}', event)" class="w-4 h-4 accent-[#c2410c]" />` : ''}<button type="button" onclick="${state.batchMode ? `toggleSelectTool('${esc(t.id)}')` : `openToolDetail('${esc(t.id)}')`}" class="flex-1 flex items-center justify-between gap-3 text-left"><div class="min-w-0"><p class="font-semibold text-sm truncate">${esc(t.rodzajNazwa)}</p><p class="text-xs" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · ${esc(t.kodQr)}</p></div><span class="badge ${statusBadgeClass(t.status)}">${esc(t.status)}</span></button></div>`).join('')}</div></section>`).join('');
+      return groups.map(([owner, items]) => `<section class="space-y-2"><h2 class="text-sm font-semibold" style="color:var(--secondary)">${owner === 'Magazyn' ? '📦 ' : '👤 '}${esc(owner)} · ${items.length}</h2><div class="panel divide-y" style="border-color:var(--border)">${items.map(t => `<div class="flex items-center gap-3 px-4 py-3.5">${state.batchMode ? `<input type="checkbox" ${state.selectedIds.includes(t.id) ? 'checked' : ''} onchange="toggleSelectTool('${esc(t.id)}', event)" class="w-4 h-4 accent-[#c2410c]" />` : ''}<button type="button" onclick="${state.batchMode ? `toggleSelectTool('${esc(t.id)}')` : `openToolDetail('${esc(t.id)}')`}" class="flex-1 flex items-center justify-between gap-3 text-left"><div class="min-w-0"><p class="font-semibold text-sm truncate">${esc(t.rodzajNazwa)}</p><p class="text-xs" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · ${esc(t.kodQr)}${t.nrSeryjny ? ' · SN: ' + esc(t.nrSeryjny) : ''}</p></div><span class="badge ${statusBadgeClass(t.status)}">${esc(t.status)}</span></button></div>`).join('')}</div></section>`).join('');
     }
     function renderToolGroups(tools, emptyTitle, emptyDesc) { return `<div class="space-y-4"><input type="search" class="input-field !py-3 !text-base" placeholder="Szukaj..." value="${esc(state.search)}" oninput="state.search=this.value; renderListOnly()" /><div id="groups-container" class="space-y-5">${buildGroupsHtml(tools, emptyTitle, emptyDesc)}</div></div>`; }
     function renderListOnly() {
