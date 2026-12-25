@@ -12,6 +12,7 @@
   <link rel="manifest" href="/Narz-dzia/manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2410c'/%3E%3Cpath d='M42 18a10 10 0 0 0-12 12l-13 13a4 4 0 0 0 6 6l13-13a10 10 0 0 0 12-12l-5 5-5-5 4-6z' fill='white'/%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: ['selector', '[data-scheme="dark"]'],
@@ -655,6 +656,79 @@
       `;
     }
 
+    function sanitizePdfFilename(doc) {
+      const base = String(doc.number || doc.type || 'dokument')
+        .replace(/[\\/:*?"<>|]+/g, '_')
+        .replace(/\s+/g, '_');
+      return `${base}.pdf`;
+    }
+
+    async function renderDocToPdfBase64(doc) {
+      if (typeof window.html2pdf !== 'function') {
+        throw new Error('Brak biblioteki html2pdf.js — sprawdź połączenie z CDN.');
+      }
+
+      const wrapper = document.createElement('div');
+      wrapper.style.position = 'fixed';
+      wrapper.style.left = '-99999px';
+      wrapper.style.top = '0';
+      wrapper.style.width = '794px';
+      wrapper.style.background = '#ffffff';
+      wrapper.innerHTML = `
+        <style>
+          .doc-box { border: 1px solid #374151; padding: 8px 10px; margin-bottom: 10px; }
+          table { width: 100%; border-collapse: collapse; }
+          th, td { border: 1px solid #374151; padding: 5px 7px; vertical-align: top; }
+        </style>
+        ${buildDocumentHtml(doc)}
+      `;
+      document.body.appendChild(wrapper);
+
+      try {
+        const worker = window.html2pdf().set({
+          margin: [8, 8, 8, 8],
+          filename: sanitizePdfFilename(doc),
+          image: { type: 'jpeg', quality: 0.95 },
+          html2canvas: { scale: 2, useCORS: true, logging: false },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        }).from(wrapper.firstElementChild || wrapper);
+
+        const dataUri = await worker.outputPdf('datauristring');
+        const commaIdx = dataUri.indexOf(',');
+        const contentBase64 = commaIdx >= 0 ? dataUri.slice(commaIdx + 1) : dataUri;
+        return {
+          filename: sanitizePdfFilename(doc),
+          contentBase64,
+          contentType: 'application/pdf'
+        };
+      } finally {
+        wrapper.remove();
+      }
+    }
+
+    async function downloadGeneratedDocsPdf() {
+      const docs = window.__generatedDocs || [];
+      if (!docs.length) return;
+      showToast('Generowanie PDF...');
+      try {
+        for (const d of docs) {
+          const pdf = await renderDocToPdfBase64(d);
+          const bytes = Uint8Array.from(atob(pdf.contentBase64), c => c.charCodeAt(0));
+          const blob = new Blob([bytes], { type: 'application/pdf' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = pdf.filename;
+          a.click();
+          URL.revokeObjectURL(url);
+        }
+        showToast(`Pobrano PDF (${docs.length})`);
+      } catch (err) {
+        console.error(err);
+        showToast('Błąd PDF: ' + err.message);
+      }
+    }
+
     function openDocumentsModal(docs, title = 'Wygenerowane dokumenty') {
       window.__generatedDocs = docs;
       const root = document.getElementById('modal-root');
@@ -666,15 +740,16 @@
               <button class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
             </div>
             <div class="panel p-3 space-y-2">
-              <label class="text-xs font-semibold block" style="color:var(--secondary)">Adres e-mail odbiorcy (Supabase Edge Function)</label>
+              <label class="text-xs font-semibold block" style="color:var(--secondary)">Adres e-mail odbiorcy (załączniki PDF przez Edge Function)</label>
               <div class="flex gap-2">
                 <input id="doc-email-to" class="input-field" value="${esc(DEFAULT_MAIL_TO)}" />
-                <button class="btn btn-primary shrink-0" onclick="sendGeneratedDocsEmail()">Wyślij</button>
+                <button class="btn btn-primary shrink-0" onclick="sendGeneratedDocsEmail()">Wyślij PDF</button>
               </div>
               <p id="doc-email-status" class="text-xs" style="color:var(--secondary)"></p>
             </div>
             <div class="flex gap-2">
-              <button class="btn btn-secondary flex-1" onclick="printGeneratedDocs()">🖨 Drukuj / Zapisz PDF</button>
+              <button class="btn btn-secondary flex-1" onclick="downloadGeneratedDocsPdf()">⬇ Pobierz PDF</button>
+              <button class="btn btn-secondary flex-1" onclick="printGeneratedDocs()">🖨 Drukuj</button>
             </div>
             <div class="space-y-4">
               ${docs.map((d, idx) => `
@@ -726,18 +801,35 @@
       const docs = window.__generatedDocs || [];
       const to = (document.getElementById('doc-email-to')?.value || '').trim();
       const statusEl = document.getElementById('doc-email-status');
-      if (!to || !docs.length || !isSupabaseConfigured()) return;
-      if (statusEl) statusEl.textContent = 'Wysyłanie...';
+      if (!to) { showToast('Podaj adres e-mail'); return; }
+      if (!docs.length || !isSupabaseConfigured()) return;
+
+      if (statusEl) statusEl.textContent = 'Generowanie załączników PDF...';
       try {
+        const attachments = [];
         for (const d of docs) {
-          const res = await fetch(`${SUPABASE_URL}/functions/v1/${EDGE_FUNCTION_NAME}`, {
-            method: 'POST', headers: sbHeaders(),
-            body: JSON.stringify({ to, subject: `${d.number} — ${d.firma}`, html: buildDocumentHtml(d) })
-          });
-          if (!res.ok) throw new Error(await res.text() || `HTTP ${res.status}`);
+          attachments.push(await renderDocToPdfBase64(d));
         }
-        if (statusEl) statusEl.textContent = `Wysłano (${docs.length}) na ${to}`;
-        showToast('Wysłano dokumenty na e-mail');
+
+        if (statusEl) statusEl.textContent = 'Wysyłanie e-maila z załącznikami PDF...';
+        const subject = docs.length === 1
+          ? `${docs[0].number} — ${docs[0].firma}`
+          : `Protokoły narzędziowe (${docs.length})`;
+
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/${EDGE_FUNCTION_NAME}`, {
+          method: 'POST',
+          headers: sbHeaders(),
+          body: JSON.stringify({
+            to,
+            subject,
+            text: `W załączeniu przesyłam wygenerowane dokumenty PDF (${docs.map(d => d.number).join(', ')}).`,
+            attachments
+          })
+        });
+
+        if (!res.ok) throw new Error(await res.text() || `HTTP ${res.status}`);
+        if (statusEl) statusEl.textContent = `Wysłano PDF (${attachments.length}) na ${to}`;
+        showToast('Wysłano załączniki PDF na e-mail');
       } catch (err) {
         console.error(err);
         if (statusEl) statusEl.textContent = 'Błąd wysyłki: ' + err.message;
