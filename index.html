@@ -76,118 +76,53 @@
       min-height: 100dvh;
       padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
     }
-    @media (min-width: 768px) {
-      body { padding-bottom: 48px; }
-    }
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      box-shadow: var(--shadow-sm);
-    }
+    @media (min-width: 768px) { body { padding-bottom: 48px; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-sm); }
     .input-field {
-      width: 100%;
-      background: var(--inset);
-      border: 1px solid var(--border);
-      color: var(--primary);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 15px;
-      outline: none;
-      transition: border-color 0.15s;
+      width: 100%; background: var(--inset); border: 1px solid var(--border); color: var(--primary);
+      border-radius: 8px; padding: 10px 12px; font-size: 15px; outline: none; transition: border-color 0.15s;
     }
-    .input-field:focus {
-      border-color: var(--accent);
-    }
+    .input-field:focus { border-color: var(--accent); }
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      font-weight: 600;
-      font-size: 14px;
-      border-radius: 9999px;
-      padding: 10px 16px;
-      cursor: pointer;
-      transition: opacity 0.15s, transform 0.08s;
-      border: none;
-      user-select: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      font-weight: 600; font-size: 14px; border-radius: 9999px; padding: 10px 16px;
+      cursor: pointer; transition: opacity 0.15s, transform 0.08s; border: none; user-select: none;
     }
     .btn:active { transform: scale(0.98); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-secondary { background: var(--inset); color: var(--primary); border: 1px solid var(--border); }
     .btn-danger { background: var(--error-bg); color: var(--error-ink); }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 3px 9px;
-      border-radius: 9999px;
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
-    }
+    .badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 9999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
     .badge-success { background: var(--success-bg); color: var(--success-ink); }
     .badge-warning { background: var(--warning-bg); color: var(--warning-ink); }
     .badge-error { background: var(--error-bg); color: var(--error-ink); }
     .badge-neutral { background: var(--inset); color: var(--secondary); }
-    .nav-pill {
-      background: var(--surface);
-      box-shadow: var(--shadow-nav);
-    }
+    .nav-pill { background: var(--surface); box-shadow: var(--shadow-nav); }
     .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.55);
-      z-index: 60;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 60;
+      display: flex; align-items: flex-end; justify-content: center;
     }
-    @media (min-width: 768px) {
-      .drawer-backdrop {
-        align-items: stretch;
-        justify-content: flex-end;
-      }
-    }
+    @media (min-width: 768px) { .drawer-backdrop { align-items: stretch; justify-content: flex-end; } }
     .drawer-panel {
-      background: var(--surface);
-      width: 100%;
-      max-height: 92dvh;
-      border-top-left-radius: 18px;
-      border-top-right-radius: 18px;
-      overflow-y: auto;
-      padding: 16px 20px calc(24px + env(safe-area-inset-bottom, 0px));
-      box-shadow: 0 -8px 32px rgba(0,0,0,0.22);
+      background: var(--surface); width: 100%; max-height: 92dvh;
+      border-top-left-radius: 18px; border-top-right-radius: 18px; overflow-y: auto;
+      padding: 16px 20px calc(24px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 32px rgba(0,0,0,0.22);
     }
     @media (min-width: 768px) {
-      .drawer-panel {
-        width: 560px;
-        max-height: 100dvh;
-        height: 100dvh;
-        border-radius: 0;
-        border-left: 1px solid var(--border);
-        padding: 24px;
-      }
+      .drawer-panel { width: 640px; max-height: 100dvh; height: 100dvh; border-radius: 0; border-left: 1px solid var(--border); padding: 24px; }
     }
     .toast-box {
-      position: fixed;
-      left: 50%;
-      transform: translateX(-50%);
-      bottom: calc(92px + env(safe-area-inset-bottom, 0px));
-      z-index: 100;
-      background: var(--primary);
-      color: var(--bg);
-      padding: 10px 18px;
-      border-radius: 9999px;
-      font-size: 14px;
-      font-weight: 500;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
-      transition: opacity 0.2s;
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(92px + env(safe-area-inset-bottom, 0px)); z-index: 100;
+      background: var(--primary); color: var(--bg); padding: 10px 18px;
+      border-radius: 9999px; font-size: 14px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,0.25);
     }
-    @media (min-width: 768px) {
-      .toast-box { bottom: 24px; }
-    }
+    @media (min-width: 768px) { .toast-box { bottom: 24px; } }
+    .doc-sheet { font-family: Arial, sans-serif; color: #111827; background: #ffffff; padding: 20px; font-size: 12px; line-height: 1.4; }
+    .doc-sheet table { width: 100%; border-collapse: collapse; }
+    .doc-sheet th, .doc-sheet td { border: 1px solid #374151; padding: 5px 7px; vertical-align: top; }
+    .doc-box { border: 1px solid #374151; padding: 8px 10px; margin-bottom: 10px; }
   </style>
 </head>
 <body>
@@ -198,75 +133,57 @@
   <script>
     // ======= KONFIGURACJA SUPABASE + EDGE FUNCTION =======
     const STORAGE_KEY = 'narzedzia_app_data_v1';
-    const DOC_SEQ_KEY = 'narzedzia_doc_seq_v1';
+    const DOC_SEQ_KEY = 'narzedzia_doc_seq_v2';
     const SUPABASE_URL = 'https://zntbxoqiaxibsirdfqbo.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpudGJ4b3FpYXhpYnNpcmRmcWJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NjQ2ODcsImV4cCI6MjExMzU0MDY4N30.rHXWgZyiNZDKt91U7_l_2UF0b1mmr22WWgoexgY0H-k';
     const EDGE_FUNCTION_NAME = 'clever-action';
     const DEFAULT_MAIL_TO = 'biuro@instalacje-sanitarne.info';
 
-    const STATUSES = ['Sprawny', 'Do naprawy', 'Do weryfikacji', 'W naprawie', 'Reklamacja', 'Likwidacja'];
-    const SERWIS_STATUSES = ['Do naprawy', 'Do weryfikacji', 'W naprawie', 'Reklamacja'];
-    const PRZYJECIE_STANY = ['Sprawny', 'Do naprawy', 'Do weryfikacji'];
+    const STATUSES = ['Sprawny', 'Do weryfikacji', 'Do naprawy', 'W naprawie', 'Reklamacja', 'Likwidacja'];
+    const SERWIS_STATUSES = ['Do weryfikacji', 'Do naprawy', 'W naprawie', 'Reklamacja'];
+    const PRZYJECIE_STANY = ['Sprawny', 'Do weryfikacji', 'Do naprawy'];
     const POWODY = ['Zwrot pieniędzy', 'Utylizacja', 'Zagubienie'];
     const FIRMY = ['C.I.B. OBACZ', 'PDK-INSTALACJE Sp. z o.o.', 'PDK Sp. z o.o.'];
     const DEFAULT_FIRMA = 'PDK Sp. z o.o.';
 
-    // Uzupełnij NIP oraz adresy dla każdej firmy w jednym miejscu.
     const COMPANY_PROFILES = {
       'C.I.B. OBACZ': {
-        nazwa: 'C.I.B. OBACZ',
-        nip: 'UZUPEŁNIJ NIP',
-        adres: 'UZUPEŁNIJ ADRES'
+        nazwa: 'Centrum Instalacyjno-Budowlane "OBACZ" Paweł Obacz',
+        nip: '9820382399',
+        adres: 'ul. Społeczna 38, 93-329 Łódź'
       },
       'PDK-INSTALACJE Sp. z o.o.': {
-        nazwa: 'PDK-INSTALACJE Sp. z o.o.',
-        nip: 'UZUPEŁNIJ NIP',
-        adres: 'UZUPEŁNIJ ADRES'
+        nazwa: 'PDK-INSTALACJE Spółka z o.o.',
+        nip: '7272873941',
+        adres: 'ul. Bułata Okudżawy 10, 94-401 Łódź'
       },
       'PDK Sp. z o.o.': {
-        nazwa: 'PDK Sp. z o.o.',
-        nip: 'UZUPEŁNIJ NIP',
-        adres: 'UZUPEŁNIJ ADRES'
+        nazwa: 'PDK Spółka z o.o.',
+        nip: '7272903197',
+        adres: 'ul. Bułata Okudżawy 10, 94-401 Łódź'
       }
     };
 
-    // Uniwersalne wzorce (podmieniają tylko dane spółki z COMPANY_PROFILES oraz pozycje/pola).
-    const UNIVERSAL_TEMPLATES = {
-      WZ: {
-        tytul: 'WYDANIE ZEWNĘTRZNE / WYDANIE SPRZĘTU (WZ)',
-        wstep: 'Dokument potwierdza wydanie sprzętu z ewidencji narzędziowej pracownikowi.',
-        podpisy: ['Wydający (Magazyn)', 'Odbierający (Pracownik)']
-      },
-      PW: {
-        tytul: 'PRZYJĘCIE WEWNĘTRZNE / ZWROT SPRZĘTU (PW)',
-        wstep: 'Dokument potwierdza przyjęcie sprzętu na magazyn wraz z oceną stanu technicznego.',
-        podpisy: ['Zdający (Pracownik)', 'Przyjmujący (Magazyn)']
-      },
-      LIKWIDACJA: {
-        tytul: 'PROTOKÓŁ ZNISZCZENIA / LIKWIDACJI URZĄDZENIA',
-        wstep: 'Dokument sporządzony dla pojedynczego urządzenia wycofanego z eksploatacji.',
-        podpisy: ['Członek komisji 1', 'Członek komisji 2', 'Zatwierdzający']
-      }
-    };
+    function todayISO() { return new Date().toISOString().slice(0, 10); }
+    function uid(prefix = 'id') { return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
 
-    function todayISO() {
-      return new Date().toISOString().slice(0, 10);
+    function formatDateDot(iso) {
+      if (!iso) return '____.____.2026';
+      const [y, m, d] = String(iso).split('-');
+      return (d && m && y) ? `${d}.${m}.${y}` : iso;
     }
 
-    function uid(prefix = 'id') {
-      return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
-    }
-
-    function nextDocNumber(prefix, firma) {
-      const year = new Date().getFullYear();
+    function nextDocNumber(prefix, dateISO) {
+      const dt = dateISO ? new Date(dateISO + 'T00:00:00') : new Date();
+      const year = dt.getFullYear();
+      const month = String(dt.getMonth() + 1); // miesiąc jako liczba, np. 1, 12
       let seqMap = {};
       try { seqMap = JSON.parse(localStorage.getItem(DOC_SEQ_KEY) || '{}'); } catch {}
-      const shortFirma = firma === 'C.I.B. OBACZ' ? 'CIB' : firma === 'PDK-INSTALACJE Sp. z o.o.' ? 'PDK-I' : 'PDK';
-      const key = `${prefix}_${shortFirma}_${year}`;
-      const next = (Number(seqMap[key]) || 0) + 1;
-      seqMap[key] = next;
+      const key = `${prefix}_${year}`;
+      const lp = (Number(seqMap[key]) || 0) + 1;
+      seqMap[key] = lp;
       localStorage.setItem(DOC_SEQ_KEY, JSON.stringify(seqMap));
-      return `${prefix}/${shortFirma}/${year}/${String(next).padStart(3, '0')}`;
+      return `${prefix}/${lp}/${month}/${year}`;
     }
 
     function isSupabaseConfigured() {
@@ -274,78 +191,44 @@
     }
 
     function sbHeaders(extra = {}) {
-      const headers = {
-        'apikey': SUPABASE_PUBLISHABLE_KEY,
-        'Content-Type': 'application/json',
-        ...extra
-      };
-      if (SUPABASE_PUBLISHABLE_KEY.startsWith('eyJ')) {
-        headers['Authorization'] = 'Bearer ' + SUPABASE_PUBLISHABLE_KEY;
-      }
+      const headers = { 'apikey': SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json', ...extra };
+      if (SUPABASE_PUBLISHABLE_KEY.startsWith('eyJ')) headers['Authorization'] = 'Bearer ' + SUPABASE_PUBLISHABLE_KEY;
       return headers;
     }
 
     function toSnakeNarzedzie(t) {
       return {
-        id: t.id,
-        kod_qr: t.kodQr,
-        nr_wewnetrzny: t.nrWewnetrzny ?? null,
-        nr_seryjny: t.nrSeryjny ?? null,
-        rodzaj_nazwa: t.rodzajNazwa,
-        firma: t.firma || DEFAULT_FIRMA,
-        data_zakupu: t.dataZakupu || null,
-        nr_faktury: t.nrFaktury ?? null,
-        aktualny_pracownik: t.aktualnyPracownik || 'Magazyn',
-        status: t.status || 'Sprawny',
-        powod_likwidacji: t.powodLikwidacji ?? null,
-        data_likwidacji: t.dataLikwidacji || null,
-        uwagi_likwidacja: t.uwagiLikwidacja ?? null
+        id: t.id, kod_qr: t.kodQr, nr_wewnetrzny: t.nrWewnetrzny ?? null, nr_seryjny: t.nrSeryjny ?? null,
+        rodzaj_nazwa: t.rodzajNazwa, firma: t.firma || DEFAULT_FIRMA, data_zakupu: t.dataZakupu || null,
+        nr_faktury: t.nrFaktury ?? null, aktualny_pracownik: t.aktualnyPracownik || 'Magazyn',
+        status: t.status || 'Sprawny', powod_likwidacji: t.powodLikwidacji ?? null,
+        data_likwidacji: t.dataLikwidacji || null, uwagi_likwidacja: t.uwagiLikwidacja ?? null
       };
     }
 
     function fromSnakeNarzedzie(r) {
       return {
-        id: r.id,
-        kodQr: r.kod_qr,
-        nrWewnetrzny: r.nr_wewnetrzny,
-        nrSeryjny: r.nr_seryjny,
-        rodzajNazwa: r.rodzaj_nazwa,
-        firma: r.firma || DEFAULT_FIRMA,
-        dataZakupu: r.data_zakupu,
-        nrFaktury: r.nr_faktury,
-        aktualnyPracownik: r.aktualny_pracownik || 'Magazyn',
-        status: r.status || 'Sprawny',
-        powodLikwidacji: r.powod_likwidacji,
-        dataLikwidacji: r.data_likwidacji,
-        uwagiLikwidacja: r.uwagi_likwidacja
+        id: r.id, kodQr: r.kod_qr, nrWewnetrzny: r.nr_wewnetrzny, nrSeryjny: r.nr_seryjny,
+        rodzajNazwa: r.rodzaj_nazwa, firma: r.firma || DEFAULT_FIRMA, dataZakupu: r.data_zakupu,
+        nrFaktury: r.nr_faktury, aktualnyPracownik: r.aktualny_pracownik || 'Magazyn',
+        status: r.status || 'Sprawny', powodLikwidacji: r.powod_likwidacji,
+        dataLikwidacji: r.data_likwidacji, uwagiLikwidacja: r.uwagi_likwidacja
       };
     }
 
     function toSnakeHistoria(h) {
       return {
-        id: h.id,
-        id_zdarzenia: h.idZdarzenia ?? null,
-        kod_qr: h.kodQr,
-        typ_zdarzenia: h.typZdarzenia,
-        pracownik: h.pracownik ?? null,
-        data_wydania: h.dataWydania || null,
-        data_zdania: h.dataZdania || null,
-        status_po_zmianie: h.statusPoZmianie ?? null,
-        uwagi: h.uwagi ?? null
+        id: h.id, id_zdarzenia: h.idZdarzenia ?? null, kod_qr: h.kodQr, typ_zdarzenia: h.typZdarzenia,
+        pracownik: h.pracownik ?? null, data_wydania: h.dataWydania || null, data_zdania: h.dataZdania || null,
+        status_po_zmianie: h.statusPoZmianie ?? null, uwagi: h.uwagi ?? null
       };
     }
 
     function fromSnakeHistoria(r) {
       return {
-        id: r.id,
-        idZdarzenia: r.id_zdarzenia,
-        kodQr: r.kod_qr,
-        typZdarzenia: r.typ_zdarzenia,
-        pracownik: r.pracownik,
-        dataWydania: r.data_wydania,
-        dataZdania: r.data_zdania,
-        statusPoZmianie: r.status_po_zmianie,
-        uwagi: r.uwagi
+        id: r.id, idZdarzenia: r.id_zdarzenia, kodQr: r.kod_qr, typZdarzenia: r.typ_zdarzenia,
+        pracownik: r.pracownik, dataWydania: r.data_wydania, dataZdania: r.data_zdania,
+        statusPoZmianie: r.status_po_zmianie, uwagi: r.uwagi
       };
     }
 
@@ -355,8 +238,7 @@
     function fromSnakePracownik(r) { return { id: r.id, imieNazwisko: r.imie_nazwisko, stanowisko: r.stanowisko }; }
 
     async function sbSelect(table) {
-      const url = `${SUPABASE_URL}/rest/v1/${table}?select=*`;
-      const res = await fetch(url, { headers: sbHeaders() });
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=*`, { headers: sbHeaders() });
       if (!res.ok) throw new Error(`Supabase GET ${table}: ${res.status}`);
       return res.json();
     }
@@ -364,53 +246,35 @@
     async function sbUpsert(table, rows) {
       if (!isSupabaseConfigured()) return;
       const payload = Array.isArray(rows) ? rows : [rows];
-      const url = `${SUPABASE_URL}/rest/v1/${table}?on_conflict=id`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: sbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
-        body: JSON.stringify(payload)
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?on_conflict=id`, {
+        method: 'POST', headers: sbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error(`Supabase UPSERT ${table}: ${res.status}`);
     }
 
     async function sbDelete(table, id) {
       if (!isSupabaseConfigured()) return;
-      const url = `${SUPABASE_URL}/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`;
-      const res = await fetch(url, {
-        method: 'DELETE',
-        headers: sbHeaders({ 'Prefer': 'return=minimal' })
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, {
+        method: 'DELETE', headers: sbHeaders({ 'Prefer': 'return=minimal' })
       });
       if (!res.ok) throw new Error(`Supabase DELETE ${table}: ${res.status}`);
     }
 
     function defaultData() {
       return {
-        narzedzia: [
-          {
-            id: uid('n'),
-            kodQr: 'NRZ-001',
-            nrWewnetrzny: 'W-01/2026',
-            nrSeryjny: 'SN-884120',
-            rodzajNazwa: 'Wiertarka udarowa',
-            firma: DEFAULT_FIRMA,
-            dataZakupu: '2026-01-15',
-            nrFaktury: 'FV/2026/01/12',
-            aktualnyPracownik: 'Magazyn',
-            status: 'Sprawny',
-            powodLikwidacji: null,
-            dataLikwidacji: null,
-            uwagiLikwidacja: null
-          }
-        ],
+        narzedzia: [{
+          id: uid('n'), kodQr: 'NRZ-001', nrWewnetrzny: 'W-01/2026', nrSeryjny: 'SN-884120',
+          rodzajNazwa: 'Wiertarka udarowa', firma: DEFAULT_FIRMA, dataZakupu: '2026-01-15',
+          nrFaktury: 'FV/2026/01/12', aktualnyPracownik: 'Magazyn', status: 'Sprawny',
+          powodLikwidacji: null, dataLikwidacji: null, uwagiLikwidacja: null
+        }],
         rodzaje_narzedzi: [
           { id: uid('r'), nazwaRodzaju: 'Wiertarka udarowa' },
           { id: uid('r'), nazwaRodzaju: 'Wkrętarka akumulatorowa' },
           { id: uid('r'), nazwaRodzaju: 'Szlifierka kątowa' },
           { id: uid('r'), nazwaRodzaju: 'Zgrzewarka do rur' }
         ],
-        pracownicy: [
-          { id: uid('p'), imieNazwisko: 'Magazyn', stanowisko: 'Lokalizacja domyślna' }
-        ],
+        pracownicy: [{ id: uid('p'), imieNazwisko: 'Magazyn', stanowisko: 'Lokalizacja domyślna' }],
         historia: []
       };
     }
@@ -426,48 +290,30 @@
           pracownicy: Array.isArray(parsed.pracownicy) ? parsed.pracownicy : [],
           historia: Array.isArray(parsed.historia) ? parsed.historia : []
         };
-      } catch {
-        return defaultData();
-      }
+      } catch { return defaultData(); }
     }
 
     let db = loadLocalCache();
     let syncStatus = 'local';
-    let state = {
-      tab: 'narzedzia',
-      search: '',
-      theme: localStorage.getItem('narzedzia_theme') || 'system',
-      batchMode: false,
-      selectedIds: []
-    };
+    let state = { tab: 'narzedzia', search: '', theme: localStorage.getItem('narzedzia_theme') || 'system', batchMode: false, selectedIds: [] };
 
-    function saveCache() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-    }
+    function saveCache() { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
 
     async function syncFromSupabase(showMsg = false) {
       if (!isSupabaseConfigured()) { syncStatus = 'local'; render(); return; }
-      syncStatus = 'syncing';
-      render();
+      syncStatus = 'syncing'; render();
       try {
         const [nRows, rRows, pRows, hRows] = await Promise.all([
-          sbSelect('narzedzia'),
-          sbSelect('rodzaje_narzedzi'),
-          sbSelect('pracownicy'),
-          sbSelect('historia')
+          sbSelect('narzedzia'), sbSelect('rodzaje_narzedzi'), sbSelect('pracownicy'), sbSelect('historia')
         ]);
         db = {
-          narzedzia: nRows.map(fromSnakeNarzedzie),
-          rodzaje_narzedzi: rRows.map(fromSnakeRodzaj),
-          pracownicy: pRows.map(fromSnakePracownik),
-          historia: hRows.map(fromSnakeHistoria)
+          narzedzia: nRows.map(fromSnakeNarzedzie), rodzaje_narzedzi: rRows.map(fromSnakeRodzaj),
+          pracownicy: pRows.map(fromSnakePracownik), historia: hRows.map(fromSnakeHistoria)
         };
-        saveCache();
-        syncStatus = 'synced';
+        saveCache(); syncStatus = 'synced';
         if (showMsg) showToast('Zsynchronizowano z Supabase');
       } catch (err) {
-        console.error(err);
-        syncStatus = 'error';
+        console.error(err); syncStatus = 'error';
         if (showMsg) showToast('Błąd połączenia z Supabase (używam cache)');
       }
       render();
@@ -475,8 +321,7 @@
 
     async function pushAllToSupabase() {
       if (!isSupabaseConfigured()) { showToast('Najpierw wpisz SUPABASE_URL w kodzie'); return; }
-      syncStatus = 'syncing';
-      render();
+      syncStatus = 'syncing'; render();
       try {
         await Promise.all([
           db.rodzaje_narzedzi.length ? sbUpsert('rodzaje_narzedzi', db.rodzaje_narzedzi.map(toSnakeRodzaj)) : Promise.resolve(),
@@ -484,157 +329,319 @@
           db.narzedzia.length ? sbUpsert('narzedzia', db.narzedzia.map(toSnakeNarzedzie)) : Promise.resolve(),
           db.historia.length ? sbUpsert('historia', db.historia.map(toSnakeHistoria)) : Promise.resolve()
         ]);
-        syncStatus = 'synced';
-        showToast('Wysłano lokalne dane do Supabase');
+        syncStatus = 'synced'; showToast('Wysłano lokalne dane do Supabase');
       } catch (err) {
-        console.error(err);
-        syncStatus = 'error';
-        showToast('Błąd wysyłania do Supabase');
+        console.error(err); syncStatus = 'error'; showToast('Błąd wysyłania do Supabase');
       }
       render();
     }
 
     function applyTheme() {
       let mode = state.theme;
-      if (mode === 'system') {
-        mode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      }
+      if (mode === 'system') mode = window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       document.documentElement.setAttribute('data-scheme', mode);
     }
     applyTheme();
-    if (window.matchMedia) {
-      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-        if (state.theme === 'system') applyTheme();
-      });
-    }
+    window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener('change', () => { if (state.theme === 'system') applyTheme(); });
 
     function esc(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
-
     function statusBadgeClass(status) {
       if (status === 'Sprawny') return 'badge-success';
       if (SERWIS_STATUSES.includes(status)) return 'badge-warning';
       if (status === 'Likwidacja') return 'badge-error';
       return 'badge-neutral';
     }
-
     function formatDatePL(val) {
       if (!val) return '—';
-      try {
-        return new Date(val + 'T00:00:00').toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
-      } catch {
-        return val;
-      }
+      try { return new Date(val + 'T00:00:00').toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' }); }
+      catch { return val; }
     }
-
     let toastTimer = null;
     function showToast(msg) {
       const root = document.getElementById('toast-root');
       root.innerHTML = `<div class="toast-box">${esc(msg)}</div>`;
-      if (toastTimer) clearTimeout(toastTimer);
+      clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { root.innerHTML = ''; }, 2800);
     }
+    function closeModal() { stopScanner(); document.getElementById('modal-root').innerHTML = ''; }
 
-    function closeModal() {
-      stopScanner();
-      document.getElementById('modal-root').innerHTML = '';
-    }
-
-    // ======= TRYB ZBIORCZY =======
-    function toggleBatchMode() {
-      state.batchMode = !state.batchMode;
-      if (!state.batchMode) state.selectedIds = [];
-      render();
-    }
-
+    function toggleBatchMode() { state.batchMode = !state.batchMode; if (!state.batchMode) state.selectedIds = []; render(); }
     function toggleSelectTool(id, ev) {
       if (ev) ev.stopPropagation();
       const idx = state.selectedIds.indexOf(id);
-      if (idx >= 0) state.selectedIds.splice(idx, 1);
-      else state.selectedIds.push(id);
+      if (idx >= 0) state.selectedIds.splice(idx, 1); else state.selectedIds.push(id);
       render();
     }
+    function clearSelection() { state.selectedIds = []; state.batchMode = false; render(); }
 
-    function clearSelection() {
-      state.selectedIds = [];
-      state.batchMode = false;
-      render();
-    }
-
-    // ======= GENERATOR DOKUMENTÓW (WZ, PW, PROTOKÓŁ ZNISZCZENIA) =======
     function getCompanyProfile(firma) {
-      return COMPANY_PROFILES[firma] || {
-        nazwa: firma || DEFAULT_FIRMA,
-        nip: 'UZUPEŁNIJ NIP',
-        adres: 'UZUPEŁNIJ ADRES'
-      };
+      return COMPANY_PROFILES[firma] || { nazwa: firma || DEFAULT_FIRMA, nip: '', adres: '' };
     }
 
+    // ======= RENDEROWANIE DOKUMENTÓW WG WZORCÓW DOCX =======
     function buildDocumentHtml(doc) {
-      const tpl = UNIVERSAL_TEMPLATES[doc.type] || UNIVERSAL_TEMPLATES.WZ;
       const co = getCompanyProfile(doc.firma);
-      const rowsHtml = (doc.items || []).map((item, i) => `
-        <tr>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">${i + 1}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;">${esc(item.kodQr || '—')}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;">${esc(item.rodzajNazwa || '—')}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;">${esc(item.nrWewnetrzny || '—')}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;">${esc(item.nrSeryjny || '—')}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;">${esc(item.uwagi || item.statusDoc || '—')}</td>
-        </tr>
-      `).join('');
+      const items = doc.items || [];
+      const acc = doc.accessories || {};
+      const chk = (v) => v ? '☑' : '☐';
 
-      const metaExtra = doc.type === 'WZ'
-        ? `<p style="margin:4px 0;"><strong>Odbiorca (pracownik):</strong> ${esc(doc.party || '—')}</p>`
-        : doc.type === 'PW'
-        ? `<p style="margin:4px 0;"><strong>Zdający (pracownik):</strong> ${esc(doc.party || 'Magazyn')} &nbsp;|&nbsp; <strong>Przyjmujący:</strong> Magazyn</p>`
-        : `
-          <p style="margin:4px 0;"><strong>Powód likwidacji:</strong> ${esc(doc.powod || '—')}</p>
-          <p style="margin:4px 0;"><strong>Data likwidacji:</strong> ${esc(doc.dataLikwidacji || doc.date || '—')}</p>
-          ${doc.uwagiLikwidacji ? `<p style="margin:4px 0;"><strong>Uwagi:</strong> ${esc(doc.uwagiLikwidacji)}</p>` : ''}
-        `;
+      const companyBlock = `
+        <div><strong>${esc(co.nazwa)}</strong></div>
+        <div>NIP: ${esc(co.nip)}</div>
+        <div>Adres: ${esc(co.adres)}</div>
+      `;
 
-      const sigsHtml = (tpl.podpisy || []).map(label => `
-        <div style="flex:1;min-width:150px;text-align:center;padding-top:36px;border-top:1px dashed #64748b;font-size:12px;color:#475569;">
-          ${esc(label)}
+      const accessoriesBlock = `
+        <div class="doc-box">
+          <div style="font-weight:700;margin-bottom:6px;">3. Wyposażenie dodatkowe / akcesoria</div>
+          <table>
+            <tr>
+              <td style="width:50%;">${chk(acc.walizka)} Walizka / skrzynia transportowa</td>
+              <td style="width:50%;">${chk(acc.ladowarka)} Ładowarka / akumulator (nr / szt.: ${esc(acc.ladowarkaOpis || '________________')})</td>
+            </tr>
+            <tr>
+              <td>${chk(acc.instrukcja)} Instrukcja obsługi / karta gwarancyjna / świadectwo wzorcowania</td>
+              <td>${chk(acc.osprzet)} Osprzęt dodatkowy (końcówki, przewody, tarcze): ${esc(acc.osprzetOpis || '___________')}</td>
+            </tr>
+          </table>
         </div>
-      `).join('');
+      `;
 
-      return `
-        <div style="font-family:Arial,sans-serif;color:#0f172a;padding:16px;background:#ffffff;">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:14px;">
-            <div>
-              <div style="font-size:16px;font-weight:700;">${esc(co.nazwa)}</div>
-              <div style="font-size:12px;color:#475569;">NIP: ${esc(co.nip)}</div>
-              <div style="font-size:12px;color:#475569;">Adres: ${esc(co.adres)}</div>
+      if (doc.type === 'PW') {
+        const rows = items.map((it, i) => {
+          const st = it.statusDoc || it.status || 'Sprawny';
+          return `
+            <tr>
+              <td style="text-align:center;">${i + 1}.</td>
+              <td>${esc(it.rodzajNazwa || '—')}</td>
+              <td>${esc(it.nrSeryjny || '—')}</td>
+              <td>${esc(it.kodQr || it.nrWewnetrzny || '—')}</td>
+              <td style="text-align:center;">1</td>
+              <td>${st === 'Nowy' ? '☑' : '☐'} Nowy &nbsp; ${st === 'Sprawny' ? '☑' : '☐'} Sprawny &nbsp; ${st === 'Do weryfikacji' ? '☑' : '☐'} Do weryfikacji</td>
+            </tr>
+          `;
+        }).join('');
+
+        return `
+          <div class="doc-sheet">
+            <div style="text-align:center;border-bottom:2px solid #111827;padding-bottom:8px;margin-bottom:10px;">
+              <div style="font-size:16px;font-weight:700;">PROTOKÓŁ PRZYJĘCIA WEWNĘTRZNEGO NARZĘDZIA / SPRZĘTU</div>
+              <div style="font-size:11px;color:#4b5563;">Ewidencja magazynowa / wydanie służbowe / kontrola stanu technicznego</div>
             </div>
-            <div style="text-align:right;font-size:12px;">
-              <div><strong>Nr dok.:</strong> ${esc(doc.number)}</div>
-              <div><strong>Data:</strong> ${esc(doc.date)}</div>
+            <table style="margin-bottom:10px;">
+              <tr>
+                <td><strong>Nr dokumentu:</strong> ${esc(doc.number)}</td>
+                <td><strong>Data przyjęcia:</strong> ${esc(formatDateDot(doc.date))} r.</td>
+                <td><strong>Miejsce przyjęcia:</strong> ${esc(doc.miejsce || 'Magazyn')}</td>
+              </tr>
+            </table>
+            <div class="doc-box">
+              <div style="font-weight:700;margin-bottom:4px;">1. Dane podmiotu przekazującego i przyjmującego</div>
+              <table>
+                <tr><td style="width:32%;"><strong>Jednostka / Firma:</strong></td><td>${companyBlock}</td></tr>
+                <tr><td><strong>Osoba przekazująca:</strong></td><td>${esc(doc.party || '—')}</td></tr>
+                <tr><td><strong>Osoba przyjmująca:</strong></td><td>${esc(doc.receiver || '—')}</td></tr>
+                <tr><td><strong>Stanowisko:</strong></td><td>${esc(doc.stanowisko || '—')}</td></tr>
+              </table>
+            </div>
+            <div class="doc-box">
+              <div style="font-weight:700;margin-bottom:6px;">2. Dane narzędzia / sprzętu</div>
+              <table>
+                <thead>
+                  <tr style="background:#f3f4f6;">
+                    <th>Lp.</th><th>Nazwa narzędzia / model</th><th>Numer seryjny / fabryczny</th><th>Nr inwentarzowy / kod QR</th><th>Ilość</th><th>Stan techniczny</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+            ${accessoriesBlock}
+            <div class="doc-box">
+              <div style="font-weight:700;margin-bottom:4px;">4. Uwagi i zastrzeżenia (np. rysy, braki, data ważności kalibracji)</div>
+              <div style="min-height:42px;white-space:pre-wrap;">${esc(doc.uwagi || '')}</div>
+            </div>
+            <div class="doc-box">
+              <div style="font-weight:700;margin-bottom:4px;">5. Oświadczenie przyjmującego</div>
+              <p style="margin:0 0 4px;">Oświadczam, że przyjmuję wymienione narzędzie do użytkowania służbowego, zapoznałem(-am) się z jego stanem technicznym oraz zobowiązuję się do:</p>
+              <ol style="margin:0;padding-left:18px;">
+                <li>Użytkowania sprzętu zgodnie z przeznaczeniem, instrukcją obsługi oraz przepisami BHP.</li>
+                <li>Zabezpieczenia narzędzia przed kradzieżą, zgubieniem i zniszczeniem (w tym w trakcie transportu).</li>
+                <li>Niezwłocznego zgłoszenia usterki, awarii lub zdarzenia losowego osobie odpowiedzialnej za gospodarkę narzędziową.</li>
+                <li>Zwrotu lub rozliczenia sprzętu na wezwanie pracodawcy / przy zakończeniu pracy na danym obiekcie.</li>
+              </ol>
+            </div>
+            <div class="doc-box" style="margin-bottom:0;">
+              <div style="font-weight:700;margin-bottom:8px;">6. Podpisy i ewidencja</div>
+              <table>
+                <tr>
+                  <td style="width:50%;height:58px;">Przekazał (data i podpis):<br><span style="color:#6b7280;">${esc(doc.party || '')}</span></td>
+                  <td style="width:50%;height:58px;">Przyjął (data i podpis):<br><span style="color:#6b7280;">${esc(doc.receiver || '')}</span></td>
+                </tr>
+                <tr>
+                  <td colspan="2">Odnotowano w ewidencji (QR / system): &nbsp; ☑ TAK &nbsp; ☐ NIE</td>
+                </tr>
+              </table>
             </div>
           </div>
-          <h2 style="margin:0 0 6px;font-size:18px;">${esc(tpl.tytul)}</h2>
-          <p style="margin:0 0 12px;font-size:13px;color:#334155;">${esc(tpl.wstep)}</p>
-          <div style="font-size:13px;margin-bottom:12px;">${metaExtra}</div>
-          <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:28px;">
-            <thead>
-              <tr style="background:#f1f5f9;">
-                <th style="border:1px solid #cbd5e1;padding:6px 8px;">Lp.</th>
-                <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Kod QR</th>
-                <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Rodzaj</th>
-                <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Nr wew.</th>
-                <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Nr seryjny</th>
-                <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Stan / Uwagi</th>
+        `;
+      }
+
+      if (doc.type === 'WZ') {
+        const rows = items.map((it, i) => {
+          const isRepair = ['Do naprawy', 'W naprawie', 'Reklamacja'].includes(it.status);
+          return `
+            <tr>
+              <td style="text-align:center;">${i + 1}.</td>
+              <td>${esc(it.rodzajNazwa || '—')}</td>
+              <td>${esc(it.nrSeryjny || '—')}</td>
+              <td>${esc(it.kodQr || it.nrWewnetrzny || '—')}</td>
+              <td style="text-align:center;">1</td>
+              <td>${!isRepair ? '☑' : '☐'} Sprawny &nbsp; ${isRepair ? '☑' : '☐'} Do naprawy / serwisu</td>
+            </tr>
+          `;
+        }).join('');
+
+        return `
+          <div class="doc-sheet">
+            <div style="text-align:center;border-bottom:2px solid #111827;padding-bottom:8px;margin-bottom:10px;">
+              <div style="font-size:16px;font-weight:700;">PROTOKÓŁ WYDANIA ZEWNĘTRZNEGO NARZĘDZIA / SPRZĘTU</div>
+              <div style="font-size:11px;color:#4b5563;">Wydanie dla pracownika / serwisu / wypożyczenie</div>
+            </div>
+            <table style="margin-bottom:10px;">
+              <tr>
+                <td><strong>Nr dokumentu:</strong> ${esc(doc.number)}</td>
+                <td><strong>Data wydania:</strong> ${esc(formatDateDot(doc.date))} r.</td>
+                <td><strong>Planowany termin zwrotu:</strong> ${esc(doc.returnDate ? formatDateDot(doc.returnDate) + ' r.' : '____.____.2026 r.')}</td>
               </tr>
-            </thead>
-            <tbody>${rowsHtml}</tbody>
+            </table>
+            <div class="doc-box">
+              <div style="font-weight:700;margin-bottom:4px;">1. Dane wydającego i odbiorcy zewnętrznego</div>
+              <table>
+                <tr><td style="width:32%;"><strong>Wydający (Firma):</strong></td><td>${companyBlock}</td></tr>
+                <tr><td><strong>Osoba wydająca:</strong></td><td>${esc(doc.issuer || '—')}</td></tr>
+                <tr><td><strong>Osoba odbierająca (imię, nazwisko):</strong></td><td>${esc(doc.party || '—')}</td></tr>
+              </table>
+            </div>
+            <div class="doc-box">
+              <div style="font-weight:700;margin-bottom:6px;">2. Dane wydawanego narzędzia / sprzętu</div>
+              <table>
+                <thead>
+                  <tr style="background:#f3f4f6;">
+                    <th>Lp.</th><th>Nazwa narzędzia / model</th><th>Numer seryjny / fabryczny</th><th>Nr inwentarzowy / kod QR</th><th>Ilość</th><th>Stan techniczny</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+            ${accessoriesBlock}
+            <div class="doc-box">
+              <div style="font-weight:700;margin-bottom:4px;">4. Uwagi, opis usterek i zastrzeżenia (np. rysy, braki, warunki zwrotu)</div>
+              <div style="min-height:42px;white-space:pre-wrap;">${esc(doc.uwagi || '')}</div>
+            </div>
+            <div class="doc-box">
+              <div style="font-weight:700;margin-bottom:4px;">5. Oświadczenie odbiorcy zewnętrznego</div>
+              <p style="margin:0 0 4px;">Oświadczam, że odbieram wymienione narzędzie / sprzęt w stanie opisanym powyżej oraz zobowiązuję się do:</p>
+              <ol style="margin:0;padding-left:18px;">
+                <li>Użytkowania lub przechowywania sprzętu zgodnie z jego przeznaczeniem, instrukcją obsługi i przepisami BHP.</li>
+                <li>Zabezpieczenia sprzętu przed utratą, kradzieżą i uszkodzeniem od chwili wydania do momentu zwrotu.</li>
+                <li>Nieprzekazywania sprzętu osobom trzecim bez pisemnej zgody Wydającego.</li>
+                <li>Zwrotu kompletnego sprzętu w ustalonym terminie (lub pokrycia kosztów naprawy / odtworzenia w przypadku szkody powstałej z winy Odbiorcy).</li>
+              </ol>
+            </div>
+            <div class="doc-box" style="margin-bottom:0;">
+              <div style="font-weight:700;margin-bottom:8px;">6. Podpisy i ewidencja</div>
+              <table>
+                <tr>
+                  <td style="width:50%;height:58px;">Wydał (data i podpis):<br><span style="color:#6b7280;">${esc(doc.issuer || '')}</span></td>
+                  <td style="width:50%;height:58px;">Odebrał (data, podpis / pieczęć):<br><span style="color:#6b7280;">${esc(doc.party || '')}</span></td>
+                </tr>
+                <tr>
+                  <td colspan="2">Odnotowano w ewidencji (QR / system): &nbsp; ☑ TAK &nbsp; ☐ NIE</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      // PrZ — Protokół zniszczenia (zawsze 1 urządzenie)
+      const it = items[0] || {};
+      const powod = doc.powod || it.powodLikwidacji || '';
+      return `
+        <div class="doc-sheet">
+          <div style="text-align:center;border-bottom:2px solid #111827;padding-bottom:8px;margin-bottom:10px;">
+            <div style="font-size:16px;font-weight:700;">PROTOKÓŁ ZNISZCZENIA / LIKWIDACJI NARZĘDZIA / SPRZĘTU</div>
+            <div style="font-size:11px;color:#4b5563;">Wycofanie z ewidencji / kasacja / utylizacja zużytego lub uszkodzonego sprzętu</div>
+          </div>
+          <table style="margin-bottom:10px;">
+            <tr>
+              <td><strong>Nr dokumentu:</strong> ${esc(doc.number)}</td>
+              <td><strong>Data sporządzenia:</strong> ${esc(formatDateDot(doc.date))} r.</td>
+              <td><strong>Miejsce likwidacji:</strong> ${esc(doc.miejsce || 'Magazyn')}</td>
+            </tr>
           </table>
-          <div style="display:flex;flex-wrap:wrap;gap:20px;margin-top:24px;">${sigsHtml}</div>
+          <div class="doc-box">
+            <div style="font-weight:700;margin-bottom:4px;">1. Dane jednostki i komisji likwidacyjnej</div>
+            <table>
+              <tr><td style="width:36%;"><strong>Jednostka / Firma:</strong></td><td>${companyBlock}</td></tr>
+              <tr><td><strong>Osoba decyzyjna:</strong></td><td>${esc(doc.decisionMaker || '—')}</td></tr>
+              <tr><td><strong>Osoba odpowiedzialna za sprzęt przed zniszczeniem:</strong></td><td>${esc(doc.responsible || '—')}</td></tr>
+            </table>
+          </div>
+          <div class="doc-box">
+            <div style="font-weight:700;margin-bottom:6px;">2. Wykaz narzędzi / sprzętu przeznaczonego do zniszczenia</div>
+            <table>
+              <thead>
+                <tr style="background:#f3f4f6;">
+                  <th>Lp.</th><th>Nazwa narzędzia / model</th><th>Numer seryjny / fabryczny</th><th>Nr inwentarzowy / kod QR</th><th>Ilość</th><th>Przyczyna zniszczenia</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="text-align:center;">1.</td>
+                  <td>${esc(it.rodzajNazwa || '—')}</td>
+                  <td>${esc(it.nrSeryjny || '—')}</td>
+                  <td>${esc(it.kodQr || it.nrWewnetrzny || '—')}</td>
+                  <td style="text-align:center;">1</td>
+                  <td>${powod === 'Zagubienie' ? '☑' : '☐'} Zagubienie &nbsp; ${powod === 'Utylizacja' ? '☑' : '☐'} Utylizacja &nbsp; ${powod === 'Zwrot pieniędzy' ? '☑' : '☐'} Zwrot / kasacja</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="doc-box">
+            <div style="font-weight:700;margin-bottom:6px;">3. Sposób zniszczenia / zagospodarowania odpadu</div>
+            <table>
+              <tr>
+                <td>${acc.zniszczenie ? '☑' : '☐'} Fizyczne zniszczenie / demontaż na części</td>
+                <td>${acc.pszok ? '☑' : '☐'} Oddanie do PSZOK / punktu elektroodpadów</td>
+              </tr>
+              <tr>
+                <td>${acc.zlom ? '☑' : '☐'} Przekazanie na złom (nr kwitu: ${esc(acc.kwit || '___________________')})</td>
+                <td>${acc.bdo ? '☑' : '☐'} Utylizacja przez firmę zewn. (BDO / nr karty: ${esc(acc.bdoNr || '_________')})</td>
+              </tr>
+            </table>
+          </div>
+          <div class="doc-box">
+            <div style="font-weight:700;margin-bottom:4px;">4. Opis uszkodzenia i uzasadnienie likwidacji</div>
+            <div style="min-height:40px;white-space:pre-wrap;">${esc(doc.uwagi || it.uwagiLikwidacja || '')}</div>
+          </div>
+          <div class="doc-box">
+            <div style="font-weight:700;margin-bottom:4px;">5. Decyzja komisji i załączniki</div>
+            <p style="margin:0 0 6px;">Komisja potwierdza, że wyżej wymienione narzędzie / sprzęt nie nadaje się do dalszego bezpiecznego użytkowania, a jego naprawa jest technicznie niemożliwa lub ekonomicznie nieuzasadniona.</p>
+            <div style="font-size:11px;">Załączniki: &nbsp; ☐ Zdjęcia uszkodzeń &nbsp; ☐ Ekspertyza serwisu &nbsp; ☐ Karta przekazania odpadu (BDO) / kwit złomowania</div>
+          </div>
+          <div class="doc-box" style="margin-bottom:0;">
+            <div style="font-weight:700;margin-bottom:8px;">6. Podpisy i ewidencja</div>
+            <table>
+              <tr>
+                <td style="width:50%;height:58px;">Przewodniczący / Zatwierdził (data i podpis):<br><span style="color:#6b7280;">${esc(doc.decisionMaker || '')}</span></td>
+                <td style="width:50%;height:58px;">Członek komisji / Świadek (data i podpis):<br><span style="color:#6b7280;">${esc(doc.witness || '')}</span></td>
+              </tr>
+              <tr><td colspan="2">Wykreślono z ewidencji (QR / system): &nbsp; ☑ TAK &nbsp; ☐ NIE</td></tr>
+            </table>
+          </div>
         </div>
       `;
     }
@@ -670,6 +677,16 @@
                     <span>${esc(d.type)} · ${esc(d.firma)}</span>
                     <span>${esc(d.number)}</span>
                   </div>
+                  <div class="p-3 space-y-2 border-b" style="border-color:var(--border)">
+                    <label class="text-xs font-semibold block" style="color:var(--secondary)">Ręczne uzupełnienie (uwagi / opis)</label>
+                    <textarea rows="2" class="input-field !text-sm" oninput="updateDocNotes(${idx}, this.value)">${esc(d.uwagi || '')}</textarea>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                      <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${d.accessories?.walizka ? 'checked' : ''} onchange="updateDocAcc(${idx}, 'walizka', this.checked)" /> Walizka</label>
+                      <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${d.accessories?.ladowarka ? 'checked' : ''} onchange="updateDocAcc(${idx}, 'ladowarka', this.checked)" /> Ładowarka</label>
+                      <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${d.accessories?.instrukcja ? 'checked' : ''} onchange="updateDocAcc(${idx}, 'instrukcja', this.checked)" /> Instrukcja</label>
+                      <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${d.accessories?.osprzet ? 'checked' : ''} onchange="updateDocAcc(${idx}, 'osprzet', this.checked)" /> Osprzęt</label>
+                    </div>
+                  </div>
                   <div id="doc-preview-${idx}">${buildDocumentHtml(d)}</div>
                 </div>
               `).join('')}
@@ -679,41 +696,45 @@
       `;
     }
 
+    function updateDocNotes(idx, val) {
+      const d = window.__generatedDocs?.[idx];
+      if (!d) return;
+      d.uwagi = val;
+      const el = document.getElementById(`doc-preview-${idx}`);
+      if (el) el.innerHTML = buildDocumentHtml(d);
+    }
+
+    function updateDocAcc(idx, key, checked) {
+      const d = window.__generatedDocs?.[idx];
+      if (!d) return;
+      d.accessories = { ...(d.accessories || {}), [key]: checked };
+      const el = document.getElementById(`doc-preview-${idx}`);
+      if (el) el.innerHTML = buildDocumentHtml(d);
+    }
+
     function printGeneratedDocs() {
       const docs = window.__generatedDocs || [];
       if (!docs.length) return;
       const win = window.open('', '_blank');
       if (!win) { showToast('Zezwól na wyskakujące okno do druku'); return; }
       const pages = docs.map((d, i) => `<div style="${i > 0 ? 'page-break-before:always;' : ''}">${buildDocumentHtml(d)}</div>`).join('');
-      win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Dokumenty</title></head><body>${pages}</body></html>`);
-      win.document.close();
-      win.focus();
-      win.print();
+      win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Dokumenty</title><style>.doc-box{border:1px solid #374151;padding:8px 10px;margin-bottom:10px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #374151;padding:5px 7px;vertical-align:top;}</style></head><body>${pages}</body></html>`);
+      win.document.close(); win.focus(); win.print();
     }
 
     async function sendGeneratedDocsEmail() {
       const docs = window.__generatedDocs || [];
       const to = (document.getElementById('doc-email-to')?.value || '').trim();
       const statusEl = document.getElementById('doc-email-status');
-      if (!to || !docs.length) return;
-      if (!isSupabaseConfigured()) { showToast('Brak konfiguracji Supabase'); return; }
-
+      if (!to || !docs.length || !isSupabaseConfigured()) return;
       if (statusEl) statusEl.textContent = 'Wysyłanie...';
       try {
         for (const d of docs) {
           const res = await fetch(`${SUPABASE_URL}/functions/v1/${EDGE_FUNCTION_NAME}`, {
-            method: 'POST',
-            headers: sbHeaders(),
-            body: JSON.stringify({
-              to,
-              subject: `${d.type} ${d.number} — ${d.firma}`,
-              html: buildDocumentHtml(d)
-            })
+            method: 'POST', headers: sbHeaders(),
+            body: JSON.stringify({ to, subject: `${d.number} — ${d.firma}`, html: buildDocumentHtml(d) })
           });
-          if (!res.ok) {
-            const errTxt = await res.text();
-            throw new Error(errTxt || `HTTP ${res.status}`);
-          }
+          if (!res.ok) throw new Error(await res.text() || `HTTP ${res.status}`);
         }
         if (statusEl) statusEl.textContent = `Wysłano (${docs.length}) na ${to}`;
         showToast('Wysłano dokumenty na e-mail');
@@ -728,18 +749,9 @@
     function openBatchIssueModal() {
       const selected = db.narzedzia.filter(t => state.selectedIds.includes(t.id) && t.status !== 'Likwidacja');
       if (!selected.length) { showToast('Zaznacz przynajmniej jedno narzędzie'); return; }
-
-      const empOpts = db.pracownicy
-        .filter(p => p.imieNazwisko !== 'Magazyn')
-        .map(p => `<option value="${esc(p.imieNazwisko)}">${esc(p.imieNazwisko)}</option>`)
-        .join('');
-
-      const byCompany = new Map();
-      for (const t of selected) {
-        const f = t.firma || DEFAULT_FIRMA;
-        if (!byCompany.has(f)) byCompany.set(f, []);
-        byCompany.get(f).push(t);
-      }
+      const empOpts = db.pracownicy.filter(p => p.imieNazwisko !== 'Magazyn')
+        .map(p => `<option value="${esc(p.imieNazwisko)}">${esc(p.imieNazwisko)}</option>`).join('');
+      const companies = [...new Set(selected.map(t => t.firma || DEFAULT_FIRMA))];
 
       document.getElementById('modal-root').innerHTML = `
         <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
@@ -748,24 +760,13 @@
               <h2 class="text-lg font-bold">Zbiorcze wydanie (WZ)</h2>
               <button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
             </div>
-            <p class="text-xs" style="color:var(--secondary)">
-              Zaznaczono ${selected.length} szt. Aplikacja wygeneruje <strong>${byCompany.size}</strong> osobny(ch) dokument(ów) WZ wg firmy:
-              ${[...byCompany.keys()].map(f => `<span class="badge badge-neutral ml-1">${esc(f)}</span>`).join('')}
-            </p>
-            <div>
-              <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Pracownik odbierający *</label>
-              <select id="batch-emp" class="input-field" required>
-                ${empOpts || '<option value="">Brak pracowników (dodaj w Ustawieniach)</option>'}
-              </select>
+            <p class="text-xs" style="color:var(--secondary)">Powstanie <strong>${companies.length}</strong> dokument(ów) WZ wg firmy: ${companies.map(f => `<span class="badge badge-neutral ml-1">${esc(f)}</span>`).join('')}</p>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data wydania</label><input id="wz-date" type="date" class="input-field" value="${todayISO()}" required /></div>
+              <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Planowany zwrot</label><input id="wz-return" type="date" class="input-field" /></div>
             </div>
-            <div class="panel divide-y text-sm" style="border-color:var(--border)">
-              ${selected.map(t => `
-                <div class="px-3 py-2 flex justify-between gap-2">
-                  <span class="truncate font-medium">${esc(t.rodzajNazwa)} · ${esc(t.kodQr)}</span>
-                  <span class="text-xs shrink-0" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)}</span>
-                </div>
-              `).join('')}
-            </div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Osoba odbierająca *</label><select id="batch-emp" class="input-field" required>${empOpts || '<option value="">Brak pracowników</option>'}</select></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Osoba wydająca</label><input id="wz-issuer" class="input-field" placeholder="np. Magazynier" /></div>
             <div class="grid grid-cols-2 gap-2 pt-2">
               <button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button>
               <button type="submit" class="btn btn-primary" ${empOpts ? '' : 'disabled'}>Wydaj i generuj WZ</button>
@@ -779,6 +780,9 @@
       e.preventDefault();
       const emp = document.getElementById('batch-emp')?.value;
       if (!emp) return;
+      const date = document.getElementById('wz-date')?.value || todayISO();
+      const returnDate = document.getElementById('wz-return')?.value || '';
+      const issuer = (document.getElementById('wz-issuer')?.value || '').trim();
       const selected = db.narzedzia.filter(t => state.selectedIds.includes(t.id) && t.status !== 'Likwidacja');
       if (!selected.length) return;
 
@@ -791,32 +795,15 @@
       }
 
       const docs = [];
-      const date = todayISO();
       for (const [firma, items] of byCompany.entries()) {
-        const docNumber = nextDocNumber('WZ', firma);
-        docs.push({
-          type: 'WZ',
-          firma,
-          number: docNumber,
-          date,
-          party: emp,
-          items: items.map(t => ({ ...t, uwagi: `Wydanie: ${emp}` }))
-        });
-        for (const t of items) {
-          await logEvent(t.kodQr, 'Wydanie', emp, t.status || 'Sprawny', `Dokument ${docNumber}`);
-        }
+        const number = nextDocNumber('WZ', date);
+        docs.push({ type: 'WZ', firma, number, date, returnDate, issuer, party: emp, items, accessories: {} });
+        for (const t of items) await logEvent(t.kodQr, 'Wydanie', emp, t.status || 'Sprawny', `Dokument ${number}`, date);
       }
 
-      saveCache();
-      clearSelection();
-      try {
-        if (isSupabaseConfigured()) {
-          await sbUpsert('narzedzia', selected.map(toSnakeNarzedzie));
-        }
-        syncStatus = 'synced';
-      } catch {
-        syncStatus = 'error';
-      }
+      saveCache(); clearSelection();
+      try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', selected.map(toSnakeNarzedzie)); syncStatus = 'synced'; }
+      catch { syncStatus = 'error'; }
       openDocumentsModal(docs, 'Zbiorcze dokumenty WZ');
     }
 
@@ -824,14 +811,10 @@
     function openBatchReturnModal() {
       const selected = db.narzedzia.filter(t => state.selectedIds.includes(t.id) && t.status !== 'Likwidacja');
       if (!selected.length) { showToast('Zaznacz przynajmniej jedno narzędzie'); return; }
-
       const groups = new Map();
       for (const t of selected) {
-        const firma = t.firma || DEFAULT_FIRMA;
-        const osoba = t.aktualnyPracownik || 'Magazyn';
-        const key = `${firma}|||${osoba}`;
-        if (!groups.has(key)) groups.set(key, { firma, osoba, items: [] });
-        groups.get(key).items.push(t);
+        const key = `${t.firma || DEFAULT_FIRMA}|||${t.aktualnyPracownik || 'Magazyn'}`;
+        groups.set(key, true);
       }
 
       document.getElementById('modal-root').innerHTML = `
@@ -841,15 +824,17 @@
               <h2 class="text-lg font-bold">Zbiorcze przyjęcie na magazyn (PW)</h2>
               <button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
             </div>
-            <p class="text-xs" style="color:var(--secondary)">
-              Osobne dokumenty PW powstaną dla każdej pary <strong>firma + osoba zdająca</strong> (obecnie: <strong>${groups.size}</strong>).
-            </p>
+            <p class="text-xs" style="color:var(--secondary)">Osobne PW dla każdej pary <strong>firma + osoba przekazująca</strong> (obecnie: <strong>${groups.size}</strong>).</p>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data przyjęcia</label><input id="pw-date" type="date" class="input-field" value="${todayISO()}" required /></div>
+              <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Osoba przyjmująca</label><input id="pw-receiver" class="input-field" placeholder="np. Magazynier" /></div>
+            </div>
             <div class="space-y-2">
               ${selected.map(t => `
                 <div class="panel p-3 flex items-center justify-between gap-3">
                   <div class="min-w-0">
                     <p class="text-sm font-semibold truncate">${esc(t.rodzajNazwa)} · ${esc(t.kodQr)}</p>
-                    <p class="text-xs truncate" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · Zdający: ${esc(t.aktualnyPracownik || 'Magazyn')}</p>
+                    <p class="text-xs truncate" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · Przekazujący: ${esc(t.aktualnyPracownik || 'Magazyn')}</p>
                   </div>
                   <select data-ret-id="${esc(t.id)}" class="input-field !w-44 !py-1.5 !text-sm">
                     ${PRZYJECIE_STANY.map(st => `<option value="${esc(st)}" ${t.status === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}
@@ -868,56 +853,41 @@
 
     async function submitBatchReturn(e) {
       e.preventDefault();
+      const date = document.getElementById('pw-date')?.value || todayISO();
+      const receiver = (document.getElementById('pw-receiver')?.value || '').trim();
       const selected = db.narzedzia.filter(t => state.selectedIds.includes(t.id) && t.status !== 'Likwidacja');
       if (!selected.length) return;
 
       const stateById = new Map();
-      document.querySelectorAll('[data-ret-id]').forEach(sel => {
-        stateById.set(sel.getAttribute('data-ret-id'), sel.value);
-      });
+      document.querySelectorAll('[data-ret-id]').forEach(sel => stateById.set(sel.getAttribute('data-ret-id'), sel.value));
 
       const groups = new Map();
       for (const t of selected) {
         const firma = t.firma || DEFAULT_FIRMA;
-        const osobaZdajaca = t.aktualnyPracownik || 'Magazyn';
+        const osoba = t.aktualnyPracownik || 'Magazyn';
         const nowyStan = stateById.get(t.id) || 'Sprawny';
-        const key = `${firma}|||${osobaZdajaca}`;
-        if (!groups.has(key)) groups.set(key, { firma, osobaZdajaca, items: [] });
+        const key = `${firma}|||${osoba}`;
+        if (!groups.has(key)) groups.set(key, { firma, osoba, items: [] });
         groups.get(key).items.push({ tool: t, nowyStan });
       }
 
       const docs = [];
-      const date = todayISO();
       for (const grp of groups.values()) {
-        const docNumber = nextDocNumber('PW', grp.firma);
+        const number = nextDocNumber('PW', date);
         const docItems = [];
         for (const entry of grp.items) {
           const t = entry.tool;
           t.status = entry.nowyStan;
           t.aktualnyPracownik = 'Magazyn';
-          docItems.push({ ...t, statusDoc: entry.nowyStan, uwagi: `Stan: ${entry.nowyStan}` });
-          await logEvent(t.kodQr, 'Zwrot', grp.osobaZdajaca, entry.nowyStan, `PW ${docNumber} · ${entry.nowyStan}`);
+          docItems.push({ ...t, statusDoc: entry.nowyStan });
+          await logEvent(t.kodQr, 'Zwrot', grp.osoba, entry.nowyStan, `PW ${number} · ${entry.nowyStan}`, date);
         }
-        docs.push({
-          type: 'PW',
-          firma: grp.firma,
-          number: docNumber,
-          date,
-          party: grp.osobaZdajaca,
-          items: docItems
-        });
+        docs.push({ type: 'PW', firma: grp.firma, number, date, receiver, party: grp.osoba, items: docItems, accessories: {} });
       }
 
-      saveCache();
-      clearSelection();
-      try {
-        if (isSupabaseConfigured()) {
-          await sbUpsert('narzedzia', selected.map(toSnakeNarzedzie));
-        }
-        syncStatus = 'synced';
-      } catch {
-        syncStatus = 'error';
-      }
+      saveCache(); clearSelection();
+      try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', selected.map(toSnakeNarzedzie)); syncStatus = 'synced'; }
+      catch { syncStatus = 'error'; }
       openDocumentsModal(docs, 'Zbiorcze dokumenty PW');
     }
 
@@ -925,152 +895,89 @@
     function openSingleLiquidationProtocol(id) {
       const tool = db.narzedzia.find(t => t.id === id);
       if (!tool) return;
+      const date = tool.dataLikwidacji || todayISO();
       const doc = {
         type: 'LIKWIDACJA',
         firma: tool.firma || DEFAULT_FIRMA,
-        number: nextDocNumber('LIK', tool.firma || DEFAULT_FIRMA),
-        date: todayISO(),
+        number: nextDocNumber('PrZ', date),
+        date,
         powod: tool.powodLikwidacji || 'Utylizacja',
-        dataLikwidacji: tool.dataLikwidacji || todayISO(),
-        uwagiLikwidacji: tool.uwagiLikwidacja || '',
-        items: [{ ...tool, uwagi: tool.powodLikwidacji || 'Likwidacja' }]
+        uwagi: tool.uwagiLikwidacja || '',
+        items: [tool],
+        accessories: {}
       };
-      openDocumentsModal([doc], 'Protokół zniszczenia');
+      openDocumentsModal([doc], 'Protokół zniszczenia (PrZ)');
     }
 
-    // ======= SKANER QR =======
-    let qrStream = null;
-    let qrTimer = null;
-    let qrActive = false;
-
-    function stopScanner() {
-      qrActive = false;
-      if (qrTimer) { clearTimeout(qrTimer); qrTimer = null; }
-      if (qrStream) { qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
-    }
+    // ======= SKANER QR, SZCZEGÓŁY, FORMULARZE, WIDOKI =======
+    let qrStream = null, qrTimer = null, qrActive = false;
+    function stopScanner() { qrActive = false; clearTimeout(qrTimer); qrStream?.getTracks().forEach(t => t.stop()); qrStream = null; }
 
     function openQrScanner() {
-      const root = document.getElementById('modal-root');
-      root.innerHTML = `
+      document.getElementById('modal-root').innerHTML = `
         <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
           <div class="drawer-panel space-y-4">
-            <div class="flex items-center justify-between">
-              <h2 class="text-lg font-bold">Skanuj kod QR</h2>
-              <button class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
-            </div>
+            <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Skanuj kod QR</h2><button class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div>
             <video id="qr-video" playsinline muted class="w-full aspect-square rounded-xl bg-black/10 object-cover hidden"></video>
             <p id="qr-msg" class="text-sm" style="color:var(--secondary)">Uruchamianie kamery...</p>
             <div class="space-y-2 pt-1">
               <label class="text-xs font-semibold uppercase tracking-wide" style="color:var(--secondary)">Lub wpisz kod ręcznie</label>
               <input id="qr-manual" class="input-field" placeholder="np. NRZ-001" />
-              <div class="grid grid-cols-2 gap-2 pt-1">
-                <button class="btn btn-secondary" onclick="closeModal()">Anuluj</button>
-                <button class="btn btn-primary" onclick="submitManualQr()">Dalej</button>
-              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1"><button class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button class="btn btn-primary" onclick="submitManualQr()">Dalej</button></div>
             </div>
           </div>
-        </div>
-      `;
-
-      const video = document.getElementById('qr-video');
-      const msg = document.getElementById('qr-msg');
-      const manualInput = document.getElementById('qr-manual');
+        </div>`;
+      const video = document.getElementById('qr-video'), msg = document.getElementById('qr-msg'), manualInput = document.getElementById('qr-manual');
       manualInput.focus();
-
-      if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) {
-        msg.textContent = 'Automatyczny skaner kamery nie jest wspierany przez tę przeglądarkę. Wpisz kod ręcznie.';
-        return;
-      }
-
+      if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) { msg.textContent = 'Wpisz kod ręcznie.'; return; }
       qrActive = true;
       (async () => {
         try {
           const detector = new BarcodeDetector({ formats: ['qr_code'] });
           qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
           if (!qrActive) { stopScanner(); return; }
-          video.classList.remove('hidden');
-          video.srcObject = qrStream;
-          await video.play();
-          msg.textContent = 'Skieruj aparat na kod QR narzędzia.';
-
+          video.classList.remove('hidden'); video.srcObject = qrStream; await video.play();
+          msg.textContent = 'Skieruj aparat na kod QR.';
           const tick = async () => {
             if (!qrActive) return;
-            try {
-              const found = await detector.detect(video);
-              if (found && found[0]?.rawValue) {
-                const code = found[0].rawValue.trim();
-                stopScanner();
-                handleQrCode(code);
-                return;
-              }
-            } catch {}
+            try { const found = await detector.detect(video); if (found?.[0]?.rawValue) { stopScanner(); handleQrCode(found[0].rawValue.trim()); return; } } catch {}
             qrTimer = setTimeout(tick, 300);
           };
           tick();
-        } catch {
-          video.classList.add('hidden');
-          msg.textContent = 'Nie udało się włączyć kamery (wymagane HTTPS i zgoda na aparat). Wpisz kod ręcznie.';
-        }
+        } catch { video.classList.add('hidden'); msg.textContent = 'Brak dostępu do kamery. Wpisz kod ręcznie.'; }
       })();
     }
-
-    function submitManualQr() {
-      const val = (document.getElementById('qr-manual')?.value || '').trim();
-      if (!val) return;
-      stopScanner();
-      handleQrCode(val);
-    }
-
+    function submitManualQr() { const v = (document.getElementById('qr-manual')?.value || '').trim(); if (!v) return; stopScanner(); handleQrCode(v); }
     function handleQrCode(code) {
-      const cleanCode = String(code || '').trim();
-      if (!cleanCode) return;
-      const found = db.narzedzia.find(t => (t.kodQr || '').trim().toLowerCase() === cleanCode.toLowerCase());
-      if (found) openToolDetail(found.id);
-      else {
-        showToast('Nowy kod QR — uzupełnij dane narzędzia');
-        openNewToolForm(cleanCode);
-      }
+      const found = db.narzedzia.find(t => (t.kodQr || '').trim().toLowerCase() === String(code).trim().toLowerCase());
+      if (found) openToolDetail(found.id); else { showToast('Nowy kod QR — uzupełnij dane narzędzia'); openNewToolForm(code); }
     }
 
-    // ======= SZCZEGÓŁY NARZĘDZIA =======
     function openToolDetail(id) {
-      const tool = db.narzedzia.find(t => t.id === id);
-      if (!tool) return;
+      const tool = db.narzedzia.find(t => t.id === id); if (!tool) return;
       const events = db.historia.filter(h => h.kodQr === tool.kodQr).slice().reverse();
-
-      const empOptions = db.pracownicy
-        .map(p => `<option value="${esc(p.imieNazwisko)}" ${p.imieNazwisko === (tool.aktualnyPracownik || 'Magazyn') ? 'selected' : ''}>${esc(p.imieNazwisko)}</option>`)
-        .join('');
+      const empOptions = db.pracownicy.map(p => `<option value="${esc(p.imieNazwisko)}" ${p.imieNazwisko === (tool.aktualnyPracownik || 'Magazyn') ? 'selected' : ''}>${esc(p.imieNazwisko)}</option>`).join('');
       const hasCurrentEmp = db.pracownicy.some(p => p.imieNazwisko === (tool.aktualnyPracownik || 'Magazyn'));
       const extraEmp = hasCurrentEmp ? '' : `<option value="${esc(tool.aktualnyPracownik || 'Magazyn')}" selected>${esc(tool.aktualnyPracownik || 'Magazyn')}</option>`;
 
-      const root = document.getElementById('modal-root');
-      root.innerHTML = `
+      document.getElementById('modal-root').innerHTML = `
         <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
           <div class="drawer-panel space-y-5">
             <div class="flex items-start justify-between gap-3">
-              <div>
-                <h2 class="text-xl font-bold leading-tight">${esc(tool.rodzajNazwa || 'Narzędzie')}</h2>
-                <p class="text-sm mt-0.5" style="color:var(--secondary)">${esc(tool.kodQr || 'Brak kodu QR')}</p>
-              </div>
+              <div><h2 class="text-xl font-bold leading-tight">${esc(tool.rodzajNazwa || 'Narzędzie')}</h2><p class="text-sm mt-0.5" style="color:var(--secondary)">${esc(tool.kodQr || 'Brak kodu QR')}</p></div>
               <button class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
             </div>
-
             <div class="divide-y text-sm" style="border-top:1px solid var(--border-weak);border-bottom:1px solid var(--border-weak)">
               <div class="flex justify-between py-2.5"><span style="color:var(--secondary)">Firma</span><span class="font-medium">${esc(tool.firma || DEFAULT_FIRMA)}</span></div>
               <div class="flex justify-between py-2.5"><span style="color:var(--secondary)">Kod QR</span><span class="font-medium">${esc(tool.kodQr || '—')}</span></div>
               <div class="flex justify-between py-2.5"><span style="color:var(--secondary)">Nr wewnętrzny</span><span class="font-medium">${esc(tool.nrWewnetrzny || '—')}</span></div>
               <div class="flex justify-between py-2.5"><span style="color:var(--secondary)">Nr seryjny</span><span class="font-medium">${esc(tool.nrSeryjny || '—')}</span></div>
-              <div class="flex justify-between py-2.5"><span style="color:var(--secondary)">Data zakupu</span><span class="font-medium">${esc(tool.dataZakupu || '—')}</span></div>
-              <div class="flex justify-between py-2.5"><span style="color:var(--secondary)">Nr faktury</span><span class="font-medium">${esc(tool.nrFaktury || '—')}</span></div>
               <div class="flex justify-between py-2.5"><span style="color:var(--secondary)">Pracownik</span><span class="font-medium">${esc(tool.aktualnyPracownik || 'Magazyn')}</span></div>
               <div class="flex justify-between items-center py-2.5"><span style="color:var(--secondary)">Status</span><span class="badge ${statusBadgeClass(tool.status)}">${esc(tool.status || '—')}</span></div>
             </div>
-
-            <div class="flex flex-wrap gap-2">
-              <button class="btn btn-secondary flex-1" onclick="openSingleLiquidationProtocol('${esc(tool.id)}')">📄 Protokół zniszczenia</button>
+            <div class="flex gap-2">
+              <button class="btn btn-secondary flex-1" onclick="openSingleLiquidationProtocol('${esc(tool.id)}')">📄 Protokół zniszczenia (PrZ)</button>
             </div>
-
             <div class="space-y-2">
               <label class="text-sm font-semibold block">Wydaj / Zmień pracownika</label>
               <select id="dt-emp" class="input-field">${extraEmp}${empOptions}</select>
@@ -1079,462 +986,153 @@
                 <button class="btn btn-secondary" onclick="actionReturnTool('${esc(tool.id)}')">Zwróć do magazynu</button>
               </div>
             </div>
-
             <div class="space-y-2">
               <label class="text-sm font-semibold block">Status techniczny</label>
               <div class="grid grid-cols-2 gap-2" id="dt-status-btns">
-                ${STATUSES.map(s => `
-                  <button type="button" data-status="${esc(s)}"
-                    class="btn ${tool.status === s ? 'btn-primary' : 'btn-secondary'}"
-                    onclick="selectDetailStatus('${esc(s)}')">${esc(s)}</button>
-                `).join('')}
+                ${STATUSES.map(s => `<button type="button" data-status="${esc(s)}" class="btn ${tool.status === s ? 'btn-primary' : 'btn-secondary'}" onclick="selectDetailStatus('${esc(s)}')">${esc(s)}</button>`).join('')}
               </div>
               <input type="hidden" id="dt-status-val" value="${esc(tool.status || 'Sprawny')}" />
-
               <div id="dt-liq-fields" class="space-y-3 pt-2 ${tool.status === 'Likwidacja' ? '' : 'hidden'}">
-                <div>
-                  <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Powód likwidacji *</label>
-                  <select id="dt-powod" class="input-field">
-                    <option value="">Wybierz powód</option>
-                    ${POWODY.map(p => `<option value="${esc(p)}" ${tool.powodLikwidacji === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}
-                  </select>
-                </div>
-                <div>
-                  <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data likwidacji *</label>
-                  <input id="dt-data-lik" type="date" class="input-field" value="${esc(tool.dataLikwidacji || todayISO())}" />
-                </div>
-                <div>
-                  <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Uwagi likwidacji</label>
-                  <textarea id="dt-uwagi-lik" rows="2" class="input-field" placeholder="Opcjonalne uwagi...">${esc(tool.uwagiLikwidacja || '')}</textarea>
-                </div>
+                <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Powód likwidacji *</label><select id="dt-powod" class="input-field"><option value="">Wybierz powód</option>${POWODY.map(p => `<option value="${esc(p)}" ${tool.powodLikwidacji === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div>
+                <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data likwidacji *</label><input id="dt-data-lik" type="date" class="input-field" value="${esc(tool.dataLikwidacji || todayISO())}" /></div>
+                <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Uwagi likwidacji</label><textarea id="dt-uwagi-lik" rows="2" class="input-field">${esc(tool.uwagiLikwidacja || '')}</textarea></div>
               </div>
-
               <button class="btn btn-primary w-full mt-2" onclick="actionSaveStatus('${esc(tool.id)}')">Zapisz status</button>
             </div>
-
             <div class="space-y-2 pt-2">
-              <div class="flex items-center justify-between">
-                <label class="text-sm font-semibold">Historia zdarzeń</label>
-                <button class="btn btn-danger !px-3 !py-1 !text-xs" onclick="actionDeleteTool('${esc(tool.id)}')">Usuń narzędzie</button>
-              </div>
-              ${events.length === 0 ? `<p class="text-sm" style="color:var(--secondary)">Brak zdarzeń</p>` : `
-                <ul class="space-y-2">
-                  ${events.map(e => `
-                    <li class="rounded-lg p-3 text-sm" style="background:var(--inset)">
-                      <p class="font-semibold">${esc(e.typZdarzenia)} · ${esc(e.pracownik || 'Magazyn')}</p>
-                      <p class="text-xs mt-0.5" style="color:var(--secondary)">${esc(e.dataWydania || e.dataZdania || '')}${e.statusPoZmianie ? ' · ' + esc(e.statusPoZmianie) : ''}${e.uwagi ? ' · ' + esc(e.uwagi) : ''}</p>
-                    </li>
-                  `).join('')}
-                </ul>
-              `}
+              <div class="flex items-center justify-between"><label class="text-sm font-semibold">Historia zdarzeń</label><button class="btn btn-danger !px-3 !py-1 !text-xs" onclick="actionDeleteTool('${esc(tool.id)}')">Usuń narzędzie</button></div>
+              ${events.length === 0 ? `<p class="text-sm" style="color:var(--secondary)">Brak zdarzeń</p>` : `<ul class="space-y-2">${events.map(e => `<li class="rounded-lg p-3 text-sm" style="background:var(--inset)"><p class="font-semibold">${esc(e.typZdarzenia)} · ${esc(e.pracownik || 'Magazyn')}</p><p class="text-xs mt-0.5" style="color:var(--secondary)">${esc(e.dataWydania || e.dataZdania || '')}${e.statusPoZmianie ? ' · ' + esc(e.statusPoZmianie) : ''}${e.uwagi ? ' · ' + esc(e.uwagi) : ''}</p></li>`).join('')}</ul>`}
             </div>
           </div>
-        </div>
-      `;
+        </div>`;
     }
 
     function selectDetailStatus(status) {
       document.getElementById('dt-status-val').value = status;
-      document.querySelectorAll('#dt-status-btns button').forEach(btn => {
-        btn.className = btn.getAttribute('data-status') === status ? 'btn btn-primary' : 'btn btn-secondary';
-      });
-      const liq = document.getElementById('dt-liq-fields');
-      if (status === 'Likwidacja') liq.classList.remove('hidden');
-      else liq.classList.add('hidden');
+      document.querySelectorAll('#dt-status-btns button').forEach(btn => { btn.className = btn.getAttribute('data-status') === status ? 'btn btn-primary' : 'btn btn-secondary'; });
+      document.getElementById('dt-liq-fields').classList.toggle('hidden', status !== 'Likwidacja');
     }
 
-    async function logEvent(kodQr, typ, pracownik, statusPo, uwagi) {
+    async function logEvent(kodQr, typ, pracownik, statusPo, uwagi, dateOverride = null) {
+      const d = dateOverride || todayISO();
       const entry = {
-        id: uid('h'),
-        idZdarzenia: 'ZD-' + String(db.historia.length + 1).padStart(3, '0'),
-        kodQr,
-        typZdarzenia: typ,
-        pracownik,
-        dataWydania: typ === 'Wydanie' ? todayISO() : null,
-        dataZdania: typ !== 'Wydanie' ? todayISO() : null,
-        statusPoZmianie: statusPo,
-        uwagi: uwagi || null
+        id: uid('h'), idZdarzenia: 'ZD-' + String(db.historia.length + 1).padStart(3, '0'),
+        kodQr, typZdarzenia: typ, pracownik,
+        dataWydania: typ === 'Wydanie' ? d : null, dataZdania: typ !== 'Wydanie' ? d : null,
+        statusPoZmianie: statusPo, uwagi: uwagi || null
       };
-      db.historia.push(entry);
-      saveCache();
+      db.historia.push(entry); saveCache();
       if (isSupabaseConfigured()) await sbUpsert('historia', toSnakeHistoria(entry));
     }
 
     async function actionIssueTool(id) {
-      const tool = db.narzedzia.find(t => t.id === id);
-      if (!tool) return;
+      const tool = db.narzedzia.find(t => t.id === id); if (!tool) return;
       const emp = document.getElementById('dt-emp').value || 'Magazyn';
-      tool.aktualnyPracownik = emp;
-      saveCache();
-      closeModal();
-      render();
-      try {
-        if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool));
-        await logEvent(tool.kodQr, emp === 'Magazyn' ? 'Zwrot' : 'Wydanie', emp, tool.status || 'Sprawny', null);
-        syncStatus = 'synced';
-        showToast('Zapisano: ' + emp);
-      } catch {
-        syncStatus = 'error';
-        showToast('Zapisano lokalnie (błąd Supabase)');
-      }
+      tool.aktualnyPracownik = emp; saveCache(); closeModal(); render();
+      try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, emp === 'Magazyn' ? 'Zwrot' : 'Wydanie', emp, tool.status || 'Sprawny', null); syncStatus = 'synced'; showToast('Zapisano: ' + emp); }
+      catch { syncStatus = 'error'; showToast('Zapisano lokalnie (błąd Supabase)'); }
       render();
     }
 
     async function actionReturnTool(id) {
-      const tool = db.narzedzia.find(t => t.id === id);
-      if (!tool) return;
-      tool.aktualnyPracownik = 'Magazyn';
-      saveCache();
-      closeModal();
-      render();
-      try {
-        if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool));
-        await logEvent(tool.kodQr, 'Zwrot', 'Magazyn', tool.status || 'Sprawny', null);
-        syncStatus = 'synced';
-        showToast('Zwrócono do magazynu');
-      } catch {
-        syncStatus = 'error';
-        showToast('Zapisano lokalnie (błąd Supabase)');
-      }
+      const tool = db.narzedzia.find(t => t.id === id); if (!tool) return;
+      tool.aktualnyPracownik = 'Magazyn'; saveCache(); closeModal(); render();
+      try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, 'Zwrot', 'Magazyn', tool.status || 'Sprawny', null); syncStatus = 'synced'; showToast('Zwrócono do magazynu'); }
+      catch { syncStatus = 'error'; showToast('Zapisano lokalnie (błąd Supabase)'); }
       render();
     }
 
     async function actionSaveStatus(id) {
-      const tool = db.narzedzia.find(t => t.id === id);
-      if (!tool) return;
+      const tool = db.narzedzia.find(t => t.id === id); if (!tool) return;
       const status = document.getElementById('dt-status-val').value;
-      let logType = 'Zmiana statusu';
-      let logNote = null;
+      let logType = 'Zmiana statusu', logNote = null;
       if (status === 'Likwidacja') {
-        const powod = document.getElementById('dt-powod').value;
-        const dataLik = document.getElementById('dt-data-lik').value || null;
-        const uwagi = document.getElementById('dt-uwagi-lik').value.trim();
+        const powod = document.getElementById('dt-powod').value, dataLik = document.getElementById('dt-data-lik').value || null, uwagi = document.getElementById('dt-uwagi-lik').value.trim();
         if (!powod || !dataLik) { showToast('Wybierz powód i datę likwidacji'); return; }
-        tool.status = 'Likwidacja';
-        tool.powodLikwidacji = powod;
-        tool.dataLikwidacji = dataLik;
-        tool.uwagiLikwidacja = uwagi || null;
-        tool.aktualnyPracownik = 'Magazyn';
-        logType = 'Likwidacja';
-        logNote = uwagi || powod;
-      } else {
-        tool.status = status;
-      }
-      saveCache();
-      closeModal();
-      render();
-      try {
-        if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool));
-        await logEvent(tool.kodQr, logType, tool.aktualnyPracownik || 'Magazyn', status, logNote);
-        syncStatus = 'synced';
-        showToast('Status zmieniony');
-      } catch {
-        syncStatus = 'error';
-        showToast('Zapisano lokalnie (błąd Supabase)');
-      }
+        tool.status = 'Likwidacja'; tool.powodLikwidacji = powod; tool.dataLikwidacji = dataLik; tool.uwagiLikwidacja = uwagi || null; tool.aktualnyPracownik = 'Magazyn';
+        logType = 'Likwidacja'; logNote = uwagi || powod;
+      } else tool.status = status;
+      saveCache(); closeModal(); render();
+      try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, logType, tool.aktualnyPracownik || 'Magazyn', status, logNote); syncStatus = 'synced'; showToast('Status zmieniony'); }
+      catch { syncStatus = 'error'; showToast('Zapisano lokalnie (błąd Supabase)'); }
       render();
     }
 
     async function actionDeleteTool(id) {
       if (!confirm('Czy na pewno usunąć to narzędzie z bazy?')) return;
-      db.narzedzia = db.narzedzia.filter(t => t.id !== id);
-      state.selectedIds = state.selectedIds.filter(x => x !== id);
-      saveCache();
-      closeModal();
-      render();
-      try {
-        if (isSupabaseConfigured()) await sbDelete('narzedzia', id);
-        syncStatus = 'synced';
-        showToast('Narzędzie usunięte');
-      } catch {
-        syncStatus = 'error';
-        showToast('Usunięto lokalnie (błąd Supabase)');
-      }
+      db.narzedzia = db.narzedzia.filter(t => t.id !== id); state.selectedIds = state.selectedIds.filter(x => x !== id); saveCache(); closeModal(); render();
+      try { if (isSupabaseConfigured()) await sbDelete('narzedzia', id); syncStatus = 'synced'; showToast('Narzędzie usunięte'); }
+      catch { syncStatus = 'error'; showToast('Usunięto lokalnie (błąd Supabase)'); }
       render();
     }
 
-    // ======= FORMULARZ: NOWE NARZĘDZIE =======
     function openNewToolForm(prefilledKod = '') {
       const rodzajeOpts = db.rodzaje_narzedzi.map(r => `<option value="${esc(r.nazwaRodzaju)}">${esc(r.nazwaRodzaju)}</option>`).join('');
       const pracOpts = db.pracownicy.map(p => `<option value="${esc(p.imieNazwisko)}">${esc(p.imieNazwisko)}</option>`).join('');
       const firmaOpts = FIRMY.map(f => `<option value="${esc(f)}" ${f === DEFAULT_FIRMA ? 'selected' : ''}>${esc(f)}</option>`).join('');
-
       document.getElementById('modal-root').innerHTML = `
         <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
           <form class="drawer-panel space-y-4" onsubmit="submitNewTool(event)">
-            <div class="flex items-center justify-between">
-              <h2 class="text-lg font-bold">Nowe narzędzie</h2>
-              <button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
-            </div>
-            <div>
-              <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Firma *</label>
-              <select id="nt-firma" class="input-field" required>${firmaOpts}</select>
-            </div>
-            <div>
-              <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Kod QR *</label>
-              <input id="nt-qr" class="input-field" value="${esc(prefilledKod)}" required placeholder="np. NRZ-002" />
-            </div>
-            <div>
-              <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nr wewnętrzny</label>
-              <input id="nt-wew" class="input-field" placeholder="np. W-02/2026" />
-            </div>
-            <div>
-              <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nr seryjny</label>
-              <input id="nt-ser" class="input-field" placeholder="Opcjonalnie" />
-            </div>
-            <div>
-              <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Rodzaj *</label>
-              <select id="nt-rodzaj" class="input-field" required onchange="toggleNewToolType()">
-                <option value="">Wybierz rodzaj</option>
-                ${rodzajeOpts}
-                <option value="__new__">＋ Dodaj nowy rodzaj...</option>
-              </select>
-              <div id="nt-rodzaj-new-box" class="mt-2 hidden">
-                <input id="nt-rodzaj-new" class="input-field" placeholder="Wpisz nazwę nowego rodzaju" />
-              </div>
-            </div>
-            <div>
-              <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Pracownik / Lokalizacja</label>
-              <select id="nt-prac" class="input-field">${pracOpts}</select>
-            </div>
-            <div>
-              <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Status</label>
-              <select id="nt-status" class="input-field" onchange="toggleNewToolLiq()">
-                ${STATUSES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}
-              </select>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data zakupu</label>
-                <input id="nt-data" type="date" class="input-field" value="${todayISO()}" />
-              </div>
-              <div>
-                <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nr faktury</label>
-                <input id="nt-fv" class="input-field" placeholder="FV/..." />
-              </div>
-            </div>
+            <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Nowe narzędzie</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Firma *</label><select id="nt-firma" class="input-field" required>${firmaOpts}</select></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Kod QR *</label><input id="nt-qr" class="input-field" value="${esc(prefilledKod)}" required /></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nr wewnętrzny</label><input id="nt-wew" class="input-field" /></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nr seryjny</label><input id="nt-ser" class="input-field" /></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Rodzaj *</label><select id="nt-rodzaj" class="input-field" required onchange="toggleNewToolType()"><option value="">Wybierz rodzaj</option>${rodzajeOpts}<option value="__new__">＋ Dodaj nowy rodzaj...</option></select><div id="nt-rodzaj-new-box" class="mt-2 hidden"><input id="nt-rodzaj-new" class="input-field" placeholder="Nazwa nowego rodzaju" /></div></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Pracownik / Lokalizacja</label><select id="nt-prac" class="input-field">${pracOpts}</select></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Status</label><select id="nt-status" class="input-field" onchange="toggleNewToolLiq()">${STATUSES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}</select></div>
+            <div class="grid grid-cols-2 gap-2"><div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data zakupu</label><input id="nt-data" type="date" class="input-field" value="${todayISO()}" /></div><div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nr faktury</label><input id="nt-fv" class="input-field" /></div></div>
             <div id="nt-liq-box" class="space-y-3 hidden">
-              <div>
-                <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Powód likwidacji *</label>
-                <select id="nt-powod" class="input-field">
-                  <option value="">Wybierz powód</option>
-                  ${POWODY.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}
-                </select>
-              </div>
-              <div>
-                <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data likwidacji *</label>
-                <input id="nt-data-lik" type="date" class="input-field" value="${todayISO()}" />
-              </div>
-              <div>
-                <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Uwagi likwidacji</label>
-                <input id="nt-uwagi-lik" class="input-field" />
-              </div>
+              <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Powód likwidacji *</label><select id="nt-powod" class="input-field"><option value="">Wybierz powód</option>${POWODY.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}</select></div>
+              <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data likwidacji *</label><input id="nt-data-lik" type="date" class="input-field" value="${todayISO()}" /></div>
+              <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Uwagi likwidacji</label><input id="nt-uwagi-lik" class="input-field" /></div>
             </div>
-            <div class="grid grid-cols-2 gap-2 pt-2">
-              <button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button>
-              <button type="submit" class="btn btn-primary">Zapisz</button>
-            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Zapisz</button></div>
           </form>
-        </div>
-      `;
+        </div>`;
     }
-
-    function toggleNewToolType() {
-      const sel = document.getElementById('nt-rodzaj');
-      const box = document.getElementById('nt-rodzaj-new-box');
-      const input = document.getElementById('nt-rodzaj-new');
-      const isNew = sel.value === '__new__';
-      box.classList.toggle('hidden', !isNew);
-      input.required = isNew;
-      if (isNew) input.focus();
-    }
-
-    function toggleNewToolLiq() {
-      const val = document.getElementById('nt-status').value;
-      document.getElementById('nt-liq-box').classList.toggle('hidden', val !== 'Likwidacja');
-    }
+    function toggleNewToolType() { const sel = document.getElementById('nt-rodzaj'), box = document.getElementById('nt-rodzaj-new-box'), inp = document.getElementById('nt-rodzaj-new'), isNew = sel.value === '__new__'; box.classList.toggle('hidden', !isNew); inp.required = isNew; if (isNew) inp.focus(); }
+    function toggleNewToolLiq() { document.getElementById('nt-liq-box').classList.toggle('hidden', document.getElementById('nt-status').value !== 'Likwidacja'); }
 
     async function submitNewTool(e) {
       e.preventDefault();
-      const status = document.getElementById('nt-status').value;
-      const isLiq = status === 'Likwidacja';
-      const kodQr = document.getElementById('nt-qr').value.trim();
-      const firma = document.getElementById('nt-firma')?.value || DEFAULT_FIRMA;
-      const rawRodzaj = document.getElementById('nt-rodzaj').value;
-      let rodzajNazwa = rawRodzaj;
-      let newTypeRow = null;
-
-      if (rawRodzaj === '__new__') {
+      const status = document.getElementById('nt-status').value, isLiq = status === 'Likwidacja', kodQr = document.getElementById('nt-qr').value.trim(), firma = document.getElementById('nt-firma')?.value || DEFAULT_FIRMA;
+      let rodzajNazwa = document.getElementById('nt-rodzaj').value, newTypeRow = null;
+      if (rodzajeNazwa === '__new__') {
         const customName = (document.getElementById('nt-rodzaj-new')?.value || '').trim();
         if (!customName) { showToast('Wpisz nazwę nowego rodzaju'); return; }
-        const existing = db.rodzaje_narzedzi.find(r => (r.nazwaRodzaju || '').trim().toLowerCase() === customName.toLowerCase());
-        if (existing) rodzajNazwa = existing.nazwaRodzaju;
-        else { newTypeRow = { id: uid('r'), nazwaRodzaju: customName }; db.rodzaje_narzedzi.push(newTypeRow); rodzajNazwa = customName; }
+        const existing = db.rodzaje_narzedzi.find(r => r.nazwaRodzaju.toLowerCase() === customName.toLowerCase());
+        if (existing) rodzajNazwa = existing.nazwaRodzaju; else { newTypeRow = { id: uid('r'), nazwaRodzaju: customName }; db.rodzaje_narzedzi.push(newTypeRow); rodzajNazwa = customName; }
       }
-
       const pracownik = isLiq ? 'Magazyn' : (document.getElementById('nt-prac').value || 'Magazyn');
-      const dataZakupu = document.getElementById('nt-data').value || null;
-      const powod = isLiq ? document.getElementById('nt-powod').value : null;
-      const dataLik = isLiq ? (document.getElementById('nt-data-lik').value || null) : null;
-      const uwagiLik = isLiq ? document.getElementById('nt-uwagi-lik').value.trim() || null : null;
+      const powod = isLiq ? document.getElementById('nt-powod').value : null, dataLik = isLiq ? (document.getElementById('nt-data-lik').value || null) : null, uwagiLik = isLiq ? (document.getElementById('nt-uwagi-lik').value.trim() || null) : null;
       if (isLiq && (!powod || !dataLik)) { showToast('Uzupełnij powód i datę likwidacji'); return; }
-
-      const item = {
-        id: uid('n'), kodQr,
-        nrWewnetrzny: document.getElementById('nt-wew').value.trim() || null,
-        nrSeryjny: document.getElementById('nt-ser').value.trim() || null,
-        rodzajNazwa, firma, dataZakupu,
-        nrFaktury: document.getElementById('nt-fv').value.trim() || null,
-        aktualnyPracownik: pracownik, status,
-        powodLikwidacji: powod, dataLikwidacji: dataLik, uwagiLikwidacja: uwagiLik
-      };
-
-      db.narzedzia.push(item);
-      saveCache();
-      closeModal();
-      render();
-      try {
-        if (isSupabaseConfigured()) {
-          if (newTypeRow) await sbUpsert('rodzaje_narzedzi', toSnakeRodzaj(newTypeRow));
-          await sbUpsert('narzedzia', toSnakeNarzedzie(item));
-        }
-        await logEvent(kodQr, isLiq ? 'Likwidacja' : 'Wydanie', pracownik, status, uwagiLik);
-        syncStatus = 'synced';
-        showToast('Dodano narzędzie: ' + kodQr);
-      } catch {
-        syncStatus = 'error';
-        showToast('Dodano lokalnie (błąd Supabase)');
-      }
-      render();
-    }
-
-    // ======= RODZAJE, PRACOWNICY, BACKUP =======
-    function openNewTypeForm() {
-      document.getElementById('modal-root').innerHTML = `
-        <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
-          <form class="drawer-panel space-y-4" onsubmit="submitNewType(event)">
-            <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Nowy rodzaj narzędzia</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div>
-            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nazwa rodzaju *</label><input id="type-name" class="input-field" required autofocus /></div>
-            <div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Zapisz</button></div>
-          </form>
-        </div>
-      `;
-    }
-    async function submitNewType(e) {
-      e.preventDefault();
-      const name = document.getElementById('type-name').value.trim();
-      if (!name) return;
-      const row = { id: uid('r'), nazwaRodzaju: name };
-      db.rodzaje_narzedzi.push(row); saveCache(); closeModal(); render();
-      try { if (isSupabaseConfigured()) await sbUpsert('rodzaje_narzedzi', toSnakeRodzaj(row)); syncStatus = 'synced'; showToast('Dodano rodzaj: ' + name); }
+      const item = { id: uid('n'), kodQr, nrWewnetrzny: document.getElementById('nt-wew').value.trim() || null, nrSeryjny: document.getElementById('nt-ser').value.trim() || null, rodzajNazwa, firma, dataZakupu: document.getElementById('nt-data').value || null, nrFaktury: document.getElementById('nt-fv').value.trim() || null, aktualnyPracownik: pracownik, status, powodLikwidacji: powod, dataLikwidacji: dataLik, uwagiLikwidacja: uwagiLik };
+      db.narzedzia.push(item); saveCache(); closeModal(); render();
+      try { if (isSupabaseConfigured()) { if (newTypeRow) await sbUpsert('rodzaje_narzedzi', toSnakeRodzaj(newTypeRow)); await sbUpsert('narzedzia', toSnakeNarzedzie(item)); } await logEvent(kodQr, isLiq ? 'Likwidacja' : 'Wydanie', pracownik, status, uwagiLik); syncStatus = 'synced'; showToast('Dodano narzędzie: ' + kodQr); }
       catch { syncStatus = 'error'; showToast('Dodano lokalnie (błąd Supabase)'); }
       render();
     }
 
-    function openNewEmployeeForm() {
-      document.getElementById('modal-root').innerHTML = `
-        <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
-          <form class="drawer-panel space-y-4" onsubmit="submitNewEmployee(event)">
-            <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Dodaj pracownika</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div>
-            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Imię i nazwisko *</label><input id="emp-name" class="input-field" required autofocus /></div>
-            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Stanowisko</label><input id="emp-role" class="input-field" /></div>
-            <div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Zapisz</button></div>
-          </form>
-        </div>
-      `;
-    }
-    async function submitNewEmployee(e) {
-      e.preventDefault();
-      const name = document.getElementById('emp-name').value.trim();
-      const role = document.getElementById('emp-role').value.trim();
-      if (!name) return;
-      const row = { id: uid('p'), imieNazwisko: name, stanowisko: role || null };
-      db.pracownicy.push(row); saveCache(); closeModal(); render();
-      try { if (isSupabaseConfigured()) await sbUpsert('pracownicy', toSnakePracownik(row)); syncStatus = 'synced'; showToast('Dodano pracownika: ' + name); }
-      catch { syncStatus = 'error'; showToast('Dodano lokalnie (błąd Supabase)'); }
-      render();
-    }
-
-    function exportBackup() {
-      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'narzedzia-backup-' + todayISO() + '.json'; a.click();
-      URL.revokeObjectURL(url);
-      showToast('Pobrano kopię zapasową JSON');
-    }
-    function importBackup(input) {
-      const file = input.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result));
-          if (!Array.isArray(parsed.narzedzia)) throw new Error('Zły format');
-          db = {
-            narzedzia: parsed.narzedzia.map(n => ({ ...n, firma: n.firma || DEFAULT_FIRMA })),
-            rodzaje_narzedzi: parsed.rodzaje_narzedzi || [],
-            pracownicy: parsed.pracownicy || [],
-            historia: parsed.historia || []
-          };
-          saveCache(); render(); showToast('Zaimportowano dane z JSON');
-        } catch { showToast('Błąd: nieprawidłowy plik JSON'); }
-      };
-      reader.readAsText(file); input.value = '';
-    }
+    function openNewTypeForm() { document.getElementById('modal-root').innerHTML = `<div class="drawer-backdrop" onclick="if(event.target===this) closeModal()"><form class="drawer-panel space-y-4" onsubmit="submitNewType(event)"><div class="flex items-center justify-between"><h2 class="text-lg font-bold">Nowy rodzaj</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div><div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nazwa *</label><input id="type-name" class="input-field" required autofocus /></div><div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Zapisz</button></div></form></div>`; }
+    async function submitNewType(e) { e.preventDefault(); const name = document.getElementById('type-name').value.trim(); if (!name) return; const row = { id: uid('r'), nazwaRodzaju: name }; db.rodzaje_narzedzi.push(row); saveCache(); closeModal(); render(); try { if (isSupabaseConfigured()) await sbUpsert('rodzaje_narzedzi', toSnakeRodzaj(row)); syncStatus = 'synced'; } catch { syncStatus = 'error'; } render(); }
+    function openNewEmployeeForm() { document.getElementById('modal-root').innerHTML = `<div class="drawer-backdrop" onclick="if(event.target===this) closeModal()"><form class="drawer-panel space-y-4" onsubmit="submitNewEmployee(event)"><div class="flex items-center justify-between"><h2 class="text-lg font-bold">Dodaj pracownika</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div><div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Imię i nazwisko *</label><input id="emp-name" class="input-field" required autofocus /></div><div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Stanowisko</label><input id="emp-role" class="input-field" /></div><div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Zapisz</button></div></form></div>`; }
+    async function submitNewEmployee(e) { e.preventDefault(); const name = document.getElementById('emp-name').value.trim(), role = document.getElementById('emp-role').value.trim(); if (!name) return; const row = { id: uid('p'), imieNazwisko: name, stanowisko: role || null }; db.pracownicy.push(row); saveCache(); closeModal(); render(); try { if (isSupabaseConfigured()) await sbUpsert('pracownicy', toSnakePracownik(row)); syncStatus = 'synced'; } catch { syncStatus = 'error'; } render(); }
+    function exportBackup() { const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'narzedzia-backup-' + todayISO() + '.json'; a.click(); URL.revokeObjectURL(url); showToast('Pobrano kopię zapasową JSON'); }
+    function importBackup(input) { const file = input.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { try { const parsed = JSON.parse(String(reader.result)); if (!Array.isArray(parsed.narzedzia)) throw new Error(); db = { narzedzia: parsed.narzedzia.map(n => ({ ...n, firma: n.firma || DEFAULT_FIRMA })), rodzaje_narzedzi: parsed.rodzaje_narzedzi || [], pracownicy: parsed.pracownicy || [], historia: parsed.historia || [] }; saveCache(); render(); showToast('Zaimportowano JSON'); } catch { showToast('Błąd pliku JSON'); } }; reader.readAsText(file); input.value = ''; }
     function setThemeMode(mode) { state.theme = mode; localStorage.setItem('narzedzia_theme', mode); applyTheme(); render(); }
 
-    // ======= WIDOKI =======
-    function filterToolsBySearch(tools) {
-      const q = state.search.trim().toLowerCase();
-      if (!q) return tools;
-      return tools.filter(t => [t.kodQr, t.nrWewnetrzny, t.nrSeryjny, t.rodzajNazwa, t.firma, t.aktualnyPracownik].some(v => (v || '').toLowerCase().includes(q)));
-    }
-
+    function filterToolsBySearch(tools) { const q = state.search.trim().toLowerCase(); if (!q) return tools; return tools.filter(t => [t.kodQr, t.nrWewnetrzny, t.nrSeryjny, t.rodzajNazwa, t.firma, t.aktualnyPracownik].some(v => (v || '').toLowerCase().includes(q))); }
     function buildGroupsHtml(tools, emptyTitle, emptyDesc) {
-      const filtered = filterToolsBySearch(tools);
-      const map = new Map();
-      for (const t of filtered) {
-        const key = t.aktualnyPracownik || 'Magazyn';
-        if (!map.has(key)) map.set(key, []);
-        map.get(key).push(t);
-      }
+      const filtered = filterToolsBySearch(tools), map = new Map();
+      for (const t of filtered) { const k = t.aktualnyPracownik || 'Magazyn'; if (!map.has(k)) map.set(k, []); map.get(k).push(t); }
       const groups = [...map.entries()].sort(([a], [b]) => a === 'Magazyn' ? -1 : b === 'Magazyn' ? 1 : a.localeCompare(b, 'pl'));
-      if (groups.length === 0) {
-        return `<div class="panel py-12 px-6 text-center"><p class="font-semibold text-sm">${esc(emptyTitle)}</p><p class="text-sm mt-1" style="color:var(--secondary)">${esc(emptyDesc)}</p></div>`;
-      }
-      return groups.map(([owner, items]) => `
-        <section class="space-y-2">
-          <h2 class="text-sm font-semibold" style="color:var(--secondary)">${owner === 'Magazyn' ? '📦 ' : '👤 '}${esc(owner)} · ${items.length}</h2>
-          <div class="panel divide-y" style="border-color:var(--border)">
-            ${items.map(t => {
-              const checked = state.selectedIds.includes(t.id);
-              return `
-                <div class="flex items-center gap-3 px-4 py-3.5" style="border-color:var(--border-weak)">
-                  ${state.batchMode ? `<input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSelectTool('${esc(t.id)}', event)" class="w-4 h-4 accent-[#c2410c] cursor-pointer" />` : ''}
-                  <button type="button" onclick="${state.batchMode ? `toggleSelectTool('${esc(t.id)}')` : `openToolDetail('${esc(t.id)}')`}" class="flex-1 flex items-center justify-between gap-3 text-left hover:opacity-85 transition min-w-0">
-                    <div class="min-w-0">
-                      <p class="font-semibold text-sm truncate">${esc(t.rodzajNazwa || 'Narzędzie')}</p>
-                      <p class="text-xs mt-0.5 truncate" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · ${esc(t.kodQr || '')}${t.nrWewnetrzny ? ' · ' + esc(t.nrWewnetrzny) : ''}</p>
-                    </div>
-                    <span class="badge ${statusBadgeClass(t.status)}">${esc(t.status || '—')}</span>
-                  </button>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </section>
-      `).join('');
+      if (!groups.length) return `<div class="panel py-12 px-6 text-center"><p class="font-semibold text-sm">${esc(emptyTitle)}</p><p class="text-sm mt-1" style="color:var(--secondary)">${esc(emptyDesc)}</p></div>`;
+      return groups.map(([owner, items]) => `<section class="space-y-2"><h2 class="text-sm font-semibold" style="color:var(--secondary)">${owner === 'Magazyn' ? '📦 ' : '👤 '}${esc(owner)} · ${items.length}</h2><div class="panel divide-y" style="border-color:var(--border)">${items.map(t => `<div class="flex items-center gap-3 px-4 py-3.5" style="border-color:var(--border-weak)">${state.batchMode ? `<input type="checkbox" ${state.selectedIds.includes(t.id) ? 'checked' : ''} onchange="toggleSelectTool('${esc(t.id)}', event)" class="w-4 h-4 accent-[#c2410c] cursor-pointer" />` : ''}<button type="button" onclick="${state.batchMode ? `toggleSelectTool('${esc(t.id)}')` : `openToolDetail('${esc(t.id)}')`}" class="flex-1 flex items-center justify-between gap-3 text-left hover:opacity-85 transition min-w-0"><div class="min-w-0"><p class="font-semibold text-sm truncate">${esc(t.rodzajNazwa || 'Narzędzie')}</p><p class="text-xs mt-0.5 truncate" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · ${esc(t.kodQr || '')}${t.nrWewnetrzny ? ' · ' + esc(t.nrWewnetrzny) : ''}</p></div><span class="badge ${statusBadgeClass(t.status)}">${esc(t.status || '—')}</span></button></div>`).join('')}</div></section>`).join('');
     }
-
-    function renderToolGroups(tools, emptyTitle, emptyDesc) {
-      const searchBar = `<input type="search" class="input-field !py-3 !text-base" placeholder="Szukaj po firmie, kodzie QR, numerze lub pracowniku..." value="${esc(state.search)}" oninput="state.search=this.value; renderListOnly()" />`;
-      return `<div class="space-y-4">${searchBar}<div id="groups-container" class="space-y-5">${buildGroupsHtml(tools, emptyTitle, emptyDesc)}</div></div>`;
-    }
-
+    function renderToolGroups(tools, emptyTitle, emptyDesc) { return `<div class="space-y-4"><input type="search" class="input-field !py-3 !text-base" placeholder="Szukaj po firmie, kodzie QR, numerze lub pracowniku..." value="${esc(state.search)}" oninput="state.search=this.value; renderListOnly()" /><div id="groups-container" class="space-y-5">${buildGroupsHtml(tools, emptyTitle, emptyDesc)}</div></div>`; }
     function renderListOnly() {
-      const container = document.getElementById('groups-container');
-      if (!container) return;
+      const container = document.getElementById('groups-container'); if (!container) return;
       let tools = [], emptyTitle = 'Brak narzędzi', emptyDesc = 'Dodaj narzędzie przyciskiem powyżej.';
       if (state.tab === 'narzedzia') tools = db.narzedzia.filter(t => t.status !== 'Likwidacja');
       else if (state.tab === 'magazyn') { tools = db.narzedzia.filter(t => (t.aktualnyPracownik || 'Magazyn') === 'Magazyn' && t.status === 'Sprawny'); emptyTitle = 'Brak sprawnych narzędzi w magazynie'; }
@@ -1543,154 +1141,40 @@
     }
 
     const NAV_ITEMS = [
-      { id: 'narzedzia', label: 'Narzędzia', icon: '🔧' },
-      { id: 'magazyn', label: 'Magazyn', icon: '📦' },
-      { id: 'serwis', label: 'Serwis', icon: '🛠️' },
-      { id: 'archiwum', label: 'Archiwum', icon: '🗄️' },
+      { id: 'narzedzia', label: 'Narzędzia', icon: '🔧' }, { id: 'magazyn', label: 'Magazyn', icon: '📦' },
+      { id: 'serwis', label: 'Serwis', icon: '🛠️' }, { id: 'archiwum', label: 'Archiwum', icon: '🗄️' },
       { id: 'ustawienia', label: 'Ustawienia', icon: '⚙️' }
     ];
-
-    function switchTab(tab) {
-      state.tab = tab; state.search = ''; state.batchMode = false; state.selectedIds = [];
-      render(); window.scrollTo({ top: 0 });
-    }
-
+    function switchTab(tab) { state.tab = tab; state.search = ''; state.batchMode = false; state.selectedIds = []; render(); window.scrollTo({ top: 0 }); }
     function renderBatchBar() {
       if (!state.batchMode && !state.selectedIds.length) return '';
-      return `
-        <div class="fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 panel px-4 py-2.5 flex flex-wrap items-center gap-2 shadow-xl" style="border-color:var(--accent)">
-          <span class="text-xs font-bold mr-1">Zaznaczono: ${state.selectedIds.length}</span>
-          <button class="btn btn-primary !py-1.5 !px-3 !text-xs" onclick="openBatchIssueModal()">Wydaj (WZ)</button>
-          <button class="btn btn-secondary !py-1.5 !px-3 !text-xs" onclick="openBatchReturnModal()">Przyjmij (PW)</button>
-          <button class="btn btn-secondary !py-1.5 !px-3 !text-xs" onclick="clearSelection()">Anuluj</button>
-        </div>
-      `;
+      return `<div class="fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 panel px-4 py-2.5 flex flex-wrap items-center gap-2 shadow-xl" style="border-color:var(--accent)"><span class="text-xs font-bold mr-1">Zaznaczono: ${state.selectedIds.length}</span><button class="btn btn-primary !py-1.5 !px-3 !text-xs" onclick="openBatchIssueModal()">Wydaj (WZ)</button><button class="btn btn-secondary !py-1.5 !px-3 !text-xs" onclick="openBatchReturnModal()">Przyjmij (PW)</button><button class="btn btn-secondary !py-1.5 !px-3 !text-xs" onclick="clearSelection()">Anuluj</button></div>`;
     }
 
     function render() {
       const app = document.getElementById('app');
       let bodyHtml = '';
-
       if (state.tab === 'narzedzia') {
         const active = db.narzedzia.filter(t => t.status !== 'Likwidacja');
-        bodyHtml = `
-          <div class="flex items-center justify-between gap-2">
-            <h1 class="text-2xl font-bold tracking-tight">Narzędzia</h1>
-            <button class="btn ${state.batchMode ? 'btn-primary' : 'btn-secondary'} !py-2 !px-3.5 !text-xs" onclick="toggleBatchMode()">
-              ${state.batchMode ? '✓ Tryb zbiorczy' : '☑ Zaznacz wiele'}
-            </button>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button class="btn btn-secondary !py-3" onclick="openQrScanner()">📷 Skanuj kod QR</button>
-            <button class="btn btn-primary !py-3" onclick="openNewToolForm('')">＋ Dodaj narzędzie</button>
-          </div>
-          ${renderToolGroups(active, 'Brak narzędzi', 'Dodaj pierwsze narzędzie przyciskiem powyżej.')}
-        `;
+        bodyHtml = `<div class="flex items-center justify-between gap-2"><h1 class="text-2xl font-bold tracking-tight">Narzędzia</h1><button class="btn ${state.batchMode ? 'btn-primary' : 'btn-secondary'} !py-2 !px-3.5 !text-xs" onclick="toggleBatchMode()">${state.batchMode ? '✓ Tryb zbiorczy' : '☑ Zaznacz wiele'}</button></div><div class="grid grid-cols-2 gap-2"><button class="btn btn-secondary !py-3" onclick="openQrScanner()">📷 Skanuj kod QR</button><button class="btn btn-primary !py-3" onclick="openNewToolForm('')">＋ Dodaj narzędzie</button></div>${renderToolGroups(active, 'Brak narzędzi', 'Dodaj pierwsze narzędzie przyciskiem powyżej.')}`;
       } else if (state.tab === 'magazyn') {
         const available = db.narzedzia.filter(t => (t.aktualnyPracownik || 'Magazyn') === 'Magazyn' && t.status === 'Sprawny');
-        bodyHtml = `
-          <div class="flex items-center justify-between gap-2">
-            <h1 class="text-2xl font-bold tracking-tight">Magazyn</h1>
-            <button class="btn ${state.batchMode ? 'btn-primary' : 'btn-secondary'} !py-2 !px-3.5 !text-xs" onclick="toggleBatchMode()">
-              ${state.batchMode ? '✓ Tryb zbiorczy' : '☑ Zaznacz wiele'}
-            </button>
-          </div>
-          ${renderToolGroups(available, 'Brak sprawnych narzędzi w magazynie', 'Narzędzia w magazynie ze statusem Sprawny pojawią się tutaj.')}
-        `;
+        bodyHtml = `<div class="flex items-center justify-between gap-2"><h1 class="text-2xl font-bold tracking-tight">Magazyn</h1><button class="btn ${state.batchMode ? 'btn-primary' : 'btn-secondary'} !py-2 !px-3.5 !text-xs" onclick="toggleBatchMode()">${state.batchMode ? '✓ Tryb zbiorczy' : '☑ Zaznacz wiele'}</button></div>${renderToolGroups(available, 'Brak sprawnych narzędzi w magazynie', 'Narzędzia w magazynie ze statusem Sprawny pojawią się tutaj.')}`;
       } else if (state.tab === 'serwis') {
         const inService = db.narzedzia.filter(t => SERWIS_STATUSES.includes(t.status));
-        bodyHtml = `
-          <h1 class="text-2xl font-bold tracking-tight">Serwis</h1>
-          ${renderToolGroups(inService, 'Brak narzędzi w serwisie', 'Narzędzia do naprawy, do weryfikacji, w naprawie lub na reklamacji pojawią się tutaj.')}
-        `;
+        bodyHtml = `<h1 class="text-2xl font-bold tracking-tight">Serwis</h1>${renderToolGroups(inService, 'Brak narzędzi w serwisie', 'Narzędzia do weryfikacji, do naprawy, w naprawie lub na reklamacji pojawią się tutaj.')}`;
       } else if (state.tab === 'archiwum') {
         const liq = db.narzedzia.filter(t => t.status === 'Likwidacja');
-        bodyHtml = `
-          <h1 class="text-2xl font-bold tracking-tight">Archiwum</h1>
-          ${liq.length === 0 ? `
-            <div class="panel py-12 px-6 text-center"><p class="font-semibold text-sm">Brak zlikwidowanych narzędzi</p><p class="text-sm mt-1" style="color:var(--secondary)">Zlikwidowane narzędzia pojawią się tutaj.</p></div>
-          ` : `
-            <div class="panel divide-y" style="border-color:var(--border)">
-              ${liq.map(n => `
-                <div class="px-4 py-3.5 flex items-start justify-between gap-3">
-                  <div class="space-y-0.5 text-sm">
-                    <p class="font-semibold">${esc(n.rodzajNazwa || 'Narzędzie')}</p>
-                    <p class="text-xs" style="color:var(--secondary)">${esc(n.firma || DEFAULT_FIRMA)} · ${esc(n.kodQr || '—')} · ${esc(n.nrWewnetrzny || '—')}</p>
-                    <p class="text-xs">Powód: ${esc(n.powodLikwidacji || '—')}</p>
-                    <p class="text-xs">Data likwidacji: ${esc(formatDatePL(n.dataLikwidacji))}</p>
-                    ${n.uwagiLikwidacja ? `<p class="text-xs" style="color:var(--secondary)">Uwagi: ${esc(n.uwagiLikwidacja)}</p>` : ''}
-                    <button class="btn btn-secondary !py-1 !px-3 !text-xs mt-2" onclick="openSingleLiquidationProtocol('${esc(n.id)}')">📄 Protokół zniszczenia</button>
-                  </div>
-                  <span class="badge badge-error">Likwidacja</span>
-                </div>
-              `).join('')}
-            </div>
-          `}
-        `;
+        bodyHtml = `<h1 class="text-2xl font-bold tracking-tight">Archiwum</h1>${liq.length === 0 ? `<div class="panel py-12 px-6 text-center"><p class="font-semibold text-sm">Brak zlikwidowanych narzędzi</p></div>` : `<div class="panel divide-y" style="border-color:var(--border)">${liq.map(n => `<div class="px-4 py-3.5 flex items-start justify-between gap-3"><div class="space-y-0.5 text-sm"><p class="font-semibold">${esc(n.rodzajNazwa || 'Narzędzie')}</p><p class="text-xs" style="color:var(--secondary)">${esc(n.firma || DEFAULT_FIRMA)} · ${esc(n.kodQr || '—')} · ${esc(n.nrWewnetrzny || '—')}</p><p class="text-xs">Powód: ${esc(n.powodLikwidacji || '—')}</p><p class="text-xs">Data likwidacji: ${esc(formatDatePL(n.dataLikwidacji))}</p><button class="btn btn-secondary !py-1 !px-3 !text-xs mt-2" onclick="openSingleLiquidationProtocol('${esc(n.id)}')">📄 Protokół zniszczenia (PrZ)</button></div><span class="badge badge-error">Likwidacja</span></div>`).join('')}</div>`}`;
       } else if (state.tab === 'ustawienia') {
-        bodyHtml = `
-          <h1 class="text-2xl font-bold tracking-tight">Ustawienia</h1>
-          <section class="space-y-2">
-            <div class="flex items-center justify-between"><h2 class="text-base font-semibold">Rodzaje narzędzi</h2><button class="btn btn-primary !py-2 !px-4" onclick="openNewTypeForm()">＋ Nowy rodzaj</button></div>
-            <div class="panel divide-y" style="border-color:var(--border)">
-              ${db.rodzaje_narzedzi.length === 0 ? `<p class="p-6 text-center text-sm" style="color:var(--secondary)">Brak rodzajów narzędzi</p>` : db.rodzaje_narzedzi.map(r => `<div class="px-4 py-3 text-sm font-medium">${esc(r.nazwaRodzaju)}</div>`).join('')}
-            </div>
-          </section>
-          <section class="space-y-2">
-            <div class="flex items-center justify-between"><h2 class="text-base font-semibold">Pracownicy</h2><button class="btn btn-primary !py-2 !px-4" onclick="openNewEmployeeForm()">＋ Dodaj pracownika</button></div>
-            <div class="panel divide-y" style="border-color:var(--border)">
-              ${db.pracownicy.length === 0 ? `<p class="p-6 text-center text-sm" style="color:var(--secondary)">Brak pracowników</p>` : db.pracownicy.map(p => `
-                <div class="px-4 py-3 flex items-center gap-3">
-                  <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="background:var(--inset);color:var(--accent-ink)">${esc((p.imieNazwisko || '?').split(/\s+/).map(w => w[0]).slice(0,2).join('').toUpperCase())}</div>
-                  <div><p class="text-sm font-medium">${esc(p.imieNazwisko)}</p>${p.stanowisko ? `<p class="text-xs" style="color:var(--secondary)">${esc(p.stanowisko)}</p>` : ''}</div>
-                </div>
-              `).join('')}
-            </div>
-          </section>
-          <section class="space-y-2">
-            <h2 class="text-base font-semibold">Wygląd</h2>
-            <div class="grid grid-cols-3 gap-2">
-              <button class="btn ${state.theme === 'system' ? 'btn-primary' : 'btn-secondary'}" onclick="setThemeMode('system')">System</button>
-              <button class="btn ${state.theme === 'light' ? 'btn-primary' : 'btn-secondary'}" onclick="setThemeMode('light')">Jasny</button>
-              <button class="btn ${state.theme === 'dark' ? 'btn-primary' : 'btn-secondary'}" onclick="setThemeMode('dark')">Ciemny</button>
-            </div>
-          </section>
-          <section class="space-y-2">
-            <div class="flex items-center justify-between">
-              <h2 class="text-base font-semibold">Baza danych Supabase</h2>
-              <span class="badge ${syncStatus === 'synced' ? 'badge-success' : syncStatus === 'error' ? 'badge-error' : 'badge-neutral'}">${syncStatus === 'synced' ? 'Połączono' : syncStatus === 'syncing' ? 'Synchronizacja...' : syncStatus === 'error' ? 'Błąd / Offline' : 'Tylko localStorage'}</span>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <button class="btn btn-secondary" onclick="syncFromSupabase(true)">↻ Pobierz z Supabase</button>
-              <button class="btn btn-primary" onclick="pushAllToSupabase()">↑ Wyślij wszystko</button>
-            </div>
-          </section>
-          <section class="space-y-2">
-            <h2 class="text-base font-semibold">Kopia zapasowa (localStorage)</h2>
-            <div class="grid grid-cols-2 gap-2">
-              <button class="btn btn-secondary" onclick="exportBackup()">⬇ Eksportuj JSON</button>
-              <label class="btn btn-secondary cursor-pointer">⬆ Importuj JSON<input type="file" accept="application/json,.json" class="hidden" onchange="importBackup(this)" /></label>
-            </div>
-          </section>
-        `;
+        bodyHtml = `<h1 class="text-2xl font-bold tracking-tight">Ustawienia</h1><section class="space-y-2"><div class="flex items-center justify-between"><h2 class="text-base font-semibold">Rodzaje narzędzi</h2><button class="btn btn-primary !py-2 !px-4" onclick="openNewTypeForm()">＋ Nowy rodzaj</button></div><div class="panel divide-y" style="border-color:var(--border)">${db.rodzaje_narzedzi.map(r => `<div class="px-4 py-3 text-sm font-medium">${esc(r.nazwaRodzaju)}</div>`).join('')}</div></section><section class="space-y-2"><div class="flex items-center justify-between"><h2 class="text-base font-semibold">Pracownicy</h2><button class="btn btn-primary !py-2 !px-4" onclick="openNewEmployeeForm()">＋ Dodaj pracownika</button></div><div class="panel divide-y" style="border-color:var(--border)">${db.pracownicy.map(p => `<div class="px-4 py-3 flex items-center gap-3"><div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="background:var(--inset);color:var(--accent-ink)">${esc((p.imieNazwisko || '?').split(/\s+/).map(w => w[0]).slice(0,2).join('').toUpperCase())}</div><div><p class="text-sm font-medium">${esc(p.imieNazwisko)}</p>${p.stanowisko ? `<p class="text-xs" style="color:var(--secondary)">${esc(p.stanowisko)}</p>` : ''}</div></div>`).join('')}</div></section><section class="space-y-2"><h2 class="text-base font-semibold">Wygląd</h2><div class="grid grid-cols-3 gap-2"><button class="btn ${state.theme === 'system' ? 'btn-primary' : 'btn-secondary'}" onclick="setThemeMode('system')">System</button><button class="btn ${state.theme === 'light' ? 'btn-primary' : 'btn-secondary'}" onclick="setThemeMode('light')">Jasny</button><button class="btn ${state.theme === 'dark' ? 'btn-primary' : 'btn-secondary'}" onclick="setThemeMode('dark')">Ciemny</button></div></section><section class="space-y-2"><div class="flex items-center justify-between"><h2 class="text-base font-semibold">Baza danych Supabase</h2><span class="badge ${syncStatus === 'synced' ? 'badge-success' : syncStatus === 'error' ? 'badge-error' : 'badge-neutral'}">${syncStatus === 'synced' ? 'Połączono' : syncStatus === 'syncing' ? 'Synchronizacja...' : syncStatus === 'error' ? 'Błąd / Offline' : 'Tylko localStorage'}</span></div><div class="grid grid-cols-2 gap-2"><button class="btn btn-secondary" onclick="syncFromSupabase(true)">↻ Pobierz z Supabase</button><button class="btn btn-primary" onclick="pushAllToSupabase()">↑ Wyślij wszystko</button></div></section><section class="space-y-2"><h2 class="text-base font-semibold">Kopia zapasowa (localStorage)</h2><div class="grid grid-cols-2 gap-2"><button class="btn btn-secondary" onclick="exportBackup()">⬇ Eksportuj JSON</button><label class="btn btn-secondary cursor-pointer">⬆ Importuj JSON<input type="file" accept="application/json,.json" class="hidden" onchange="importBackup(this)" /></label></div></section>`;
       }
 
       app.innerHTML = `
-        <nav class="hidden md:flex sticky top-0 z-40 items-center justify-between px-6 h-16 border-b" style="background:var(--bg);border-color:var(--border)">
-          <div class="flex items-center gap-2 font-bold text-base">
-            <span class="w-7 h-7 rounded-lg flex items-center justify-center text-white text-sm" style="background:var(--accent)">🔧</span>
-            Narzędzia
-          </div>
-          <div class="flex items-center gap-1">
-            ${NAV_ITEMS.map(item => `<button onclick="switchTab('${item.id}')" class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition ${state.tab === item.id ? 'shadow-sm font-semibold' : ''}" style="${state.tab === item.id ? 'background:var(--surface);color:var(--primary)' : 'color:var(--secondary)'}">${item.label}</button>`).join('')}
-          </div>
-          <div class="w-24"></div>
-        </nav>
+        <nav class="hidden md:flex sticky top-0 z-40 items-center justify-between px-6 h-16 border-b" style="background:var(--bg);border-color:var(--border)"><div class="flex items-center gap-2 font-bold text-base"><span class="w-7 h-7 rounded-lg flex items-center justify-center text-white text-sm" style="background:var(--accent)">🔧</span>Narzędzia</div><div class="flex items-center gap-1">${NAV_ITEMS.map(item => `<button onclick="switchTab('${item.id}')" class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition ${state.tab === item.id ? 'shadow-sm font-semibold' : ''}" style="${state.tab === item.id ? 'background:var(--surface);color:var(--primary)' : 'color:var(--secondary)'}">${item.label}</button>`).join('')}</div><div class="w-24"></div></nav>
         <main class="max-w-4xl mx-auto px-4 pt-6 space-y-5">${bodyHtml}</main>
         ${renderBatchBar()}
-        <nav class="md:hidden nav-pill fixed bottom-3 left-1/2 -translate-x-1/2 z-40 rounded-full flex items-center gap-1 p-1 max-w-[calc(100%-16px)] w-[min(420px,calc(100%-16px))]">
-          ${NAV_ITEMS.map(item => `<button onclick="switchTab('${item.id}')" class="flex-1 flex flex-col items-center justify-center gap-0.5 rounded-full py-1.5 px-1 text-[10px] font-medium transition" style="${state.tab === item.id ? 'background:rgba(194,65,12,0.12);color:var(--accent-ink);font-weight:700' : 'color:var(--secondary)'}"><span class="text-base leading-none">${item.icon}</span><span class="truncate max-w-full">${item.label}</span></button>`).join('')}
-        </nav>
+        <nav class="md:hidden nav-pill fixed bottom-3 left-1/2 -translate-x-1/2 z-40 rounded-full flex items-center gap-1 p-1 max-w-[calc(100%-16px)] w-[min(420px,calc(100%-16px))]">${NAV_ITEMS.map(item => `<button onclick="switchTab('${item.id}')" class="flex-1 flex flex-col items-center justify-center gap-0.5 rounded-full py-1.5 px-1 text-[10px] font-medium transition" style="${state.tab === item.id ? 'background:rgba(194,65,12,0.12);color:var(--accent-ink);font-weight:700' : 'color:var(--secondary)'}"><span class="text-base leading-none">${item.icon}</span><span class="truncate max-w-full">${item.label}</span></button>`).join('')}</nav>
       `;
     }
 
