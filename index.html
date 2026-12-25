@@ -349,13 +349,13 @@
       if (!res.ok) throw new Error(`Supabase UPSERT ${table} (${res.status}): ${await res.text().catch(() => '')}`);
     }
 
-    async function sbDelete(table, id) {
+    async function sbDeleteAll(table) {
       if (!isSupabaseConfigured()) return;
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=not.is.null`, {
         method: 'DELETE',
         headers: sbHeaders({ 'Prefer': 'return=minimal' })
       });
-      if (!res.ok) throw new Error(`Supabase DELETE ${table} (${res.status}): ${await res.text().catch(() => '')}`);
+      if (!res.ok) throw new Error(`Supabase DELETE ALL ${table} (${res.status}): ${await res.text().catch(() => '')}`);
     }
 
     function defaultData() {
@@ -383,13 +383,22 @@
 
     let db = loadLocalCache();
     let syncStatus = 'local';
+    let lastSupabaseError = '';
     let state = { tab: 'narzedzia', search: '', theme: localStorage.getItem('narzedzia_theme') || 'system', batchMode: false, selectedIds: [] };
 
     function saveCache() { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
 
+    function getSupabaseBadge() {
+      if (!isSupabaseConfigured()) return { label: 'Tryb lokalny (brak Supabase)', cls: 'badge-neutral' };
+      if (syncStatus === 'syncing') return { label: 'Synchronizacja...', cls: 'badge-warning' };
+      if (syncStatus === 'synced') return { label: 'Połączono z Supabase', cls: 'badge-success' };
+      if (syncStatus === 'error') return { label: 'Błąd połączenia z Supabase', cls: 'badge-error' };
+      return { label: 'Skonfigurowano Supabase', cls: 'badge-neutral' };
+    }
+
     async function syncFromSupabase(showMsg = false) {
       if (!isSupabaseConfigured()) { syncStatus = 'local'; render(); return; }
-      syncStatus = 'syncing'; render();
+      syncStatus = 'syncing'; lastSupabaseError = ''; render();
       try {
         const [nRows, rRows, pRows, hRows] = await Promise.all([
           sbSelect('narzedzia'), sbSelect('rodzaje_narzedzi'), sbSelect('pracownicy'), sbSelect('historia')
@@ -403,7 +412,7 @@
         saveCache(); syncStatus = 'synced';
         if (showMsg) showToast('Zsynchronizowano z Supabase');
       } catch (err) {
-        console.error(err); syncStatus = 'error';
+        console.error(err); syncStatus = 'error'; lastSupabaseError = err.message;
         if (showMsg) showToast('Błąd Supabase: ' + err.message);
       }
       render();
@@ -411,7 +420,7 @@
 
     async function pushAllToSupabase() {
       if (!isSupabaseConfigured()) { showToast('Brak konfiguracji Supabase'); return; }
-      syncStatus = 'syncing'; render();
+      syncStatus = 'syncing'; lastSupabaseError = ''; render();
       try {
         await Promise.all([
           db.rodzaje_narzedzi.length ? sbUpsert('rodzaje_narzedzi', db.rodzaje_narzedzi.map(toSnakeRodzaj)) : Promise.resolve(),
@@ -421,7 +430,7 @@
         ]);
         syncStatus = 'synced'; showToast('Wysłano lokalne dane do Supabase');
       } catch (err) {
-        console.error(err); syncStatus = 'error';
+        console.error(err); syncStatus = 'error'; lastSupabaseError = err.message;
         showToast('Błąd wysyłki: ' + err.message);
       }
       render();
@@ -444,17 +453,12 @@
       if (status === 'Likwidacja') return 'badge-error';
       return 'badge-neutral';
     }
-    function formatDatePL(val) {
-      if (!val) return '—';
-      try { return new Date(val + 'T00:00:00').toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' }); }
-      catch { return val; }
-    }
     let toastTimer = null;
     function showToast(msg) {
       const root = document.getElementById('toast-root');
       root.innerHTML = `<div class="toast-box">${esc(msg)}</div>`;
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { root.innerHTML = ''; }, 4200);
+      toastTimer = setTimeout(() => { root.innerHTML = ''; }, 4500);
     }
     function closeModal() { stopScanner(); document.getElementById('modal-root').innerHTML = ''; }
 
@@ -1001,24 +1005,50 @@
     }
 
     function openNewTypeForm() { document.getElementById('modal-root').innerHTML = `<div class="drawer-backdrop" onclick="if(event.target===this) closeModal()"><form class="drawer-panel space-y-4" onsubmit="submitNewType(event)"><h2 class="text-lg font-bold">Nowy rodzaj</h2><input id="type-name" class="input-field" required /><button type="submit" class="btn btn-primary w-full">Zapisz</button></form></div>`; }
-    async function submitNewType(e) { e.preventDefault(); const row = { id: uid('r'), nazwaRodzaju: document.getElementById('type-name').value.trim() }; db.rodzaje_narzedzi.push(row); saveCache(); closeModal(); render(); }
+    async function submitNewType(e) {
+      e.preventDefault();
+      const row = { id: uid('r'), nazwaRodzaju: document.getElementById('type-name').value.trim() };
+      db.rodzaje_narzedzi.push(row); saveCache(); closeModal(); render();
+      try { if (isSupabaseConfigured()) await sbUpsert('rodzaje_narzedzi', toSnakeRodzaj(row)); } catch (err) { console.error(err); }
+    }
     function openNewEmployeeForm() { document.getElementById('modal-root').innerHTML = `<div class="drawer-backdrop" onclick="if(event.target===this) closeModal()"><form class="drawer-panel space-y-4" onsubmit="submitNewEmployee(event)"><h2 class="text-lg font-bold">Nowy pracownik</h2><input id="emp-name" class="input-field" required /><button type="submit" class="btn btn-primary w-full">Zapisz</button></form></div>`; }
-    async function submitNewEmployee(e) { e.preventDefault(); const row = { id: uid('p'), imieNazwisko: document.getElementById('emp-name').value.trim() }; db.pracownicy.push(row); saveCache(); closeModal(); render(); }
+    async function submitNewEmployee(e) {
+      e.preventDefault();
+      const row = { id: uid('p'), imieNazwisko: document.getElementById('emp-name').value.trim() };
+      db.pracownicy.push(row); saveCache(); closeModal(); render();
+      try { if (isSupabaseConfigured()) await sbUpsert('pracownicy', toSnakePracownik(row)); } catch (err) { console.error(err); }
+    }
     function setThemeMode(mode) { state.theme = mode; localStorage.setItem('narzedzia_theme', mode); applyTheme(); render(); }
 
-    function resetAllAppData() {
-      if (!confirm('Czy na pewno chcesz wyzerować wszystkie narzędzia, pracowników, rodzaje, historię, dokumenty oraz numerację?\n\nTej operacji nie można cofnąć.')) return;
+    async function resetAllAppData() {
+      const msg = isSupabaseConfigured()
+        ? 'Czy na pewno chcesz wyzerować WSZYSTKO — narzędzia, pracowników, rodzaje, historię, dokumenty, numerację ORAZ rekordy w bazie Supabase?\n\nTej operacji nie można cofnąć.'
+        : 'Czy na pewno chcesz wyzerować narzędzia, pracowników, rodzaje, historię, dokumenty oraz numerację?\n\nTej operacji nie można cofnąć.';
+      if (!confirm(msg)) return;
+
+      let supabaseError = '';
+      if (isSupabaseConfigured()) {
+        syncStatus = 'syncing'; lastSupabaseError = ''; render();
+        try {
+          // Kolejność uwzględnia ewentualne klucze obce (historia -> narzedzia -> pracownicy, rodzaje_narzedzi)
+          await sbDeleteAll('historia');
+          await sbDeleteAll('narzedzia');
+          await sbDeleteAll('pracownicy');
+          await sbDeleteAll('rodzaje_narzedzi');
+          syncStatus = 'synced';
+        } catch (err) {
+          console.error(err);
+          supabaseError = err.message;
+          syncStatus = 'error';
+          lastSupabaseError = err.message;
+        }
+      }
 
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(DOCS_STORE_KEY);
       localStorage.removeItem(DOC_SEQ_KEY);
 
-      db = {
-        narzedzia: [],
-        rodzaje_narzedzi: [],
-        pracownicy: [],
-        historia: []
-      };
+      db = defaultData();
       docsRegistry = [];
       state.selectedIds = [];
       state.batchMode = false;
@@ -1026,7 +1056,14 @@
 
       saveCache();
       saveDocsStore(docsRegistry);
-      showToast('Wyzerowano dane lokalne, dokumenty i numerację.');
+
+      if (supabaseError) {
+        showToast('Wyzerowano lokalnie, ale Supabase zwrócił błąd: ' + supabaseError);
+      } else if (isSupabaseConfigured()) {
+        showToast('Wyzerowano dane lokalne, dokumenty, numerację oraz bazę Supabase.');
+      } else {
+        showToast('Wyzerowano dane lokalne, dokumenty i numerację.');
+      }
       render();
     }
 
@@ -1093,8 +1130,23 @@
           </div>
         `;
       } else if (state.tab === 'ustawienia') {
+        const sbBadge = getSupabaseBadge();
         bodyHtml = `
           <h1 class="text-2xl font-bold">Ustawienia</h1>
+          <div class="panel p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold">Baza danych Supabase</h2>
+                <p class="text-xs" style="color:var(--secondary)">Narzędzia: ${db.narzedzia.length} · Pracownicy: ${db.pracownicy.length} · Rodzaje: ${db.rodzaje_narzedzi.length} · Historia: ${db.historia.length}</p>
+              </div>
+              <span class="badge ${sbBadge.cls}">${esc(sbBadge.label)}</span>
+            </div>
+            ${lastSupabaseError ? `<p class="text-xs" style="color:var(--error-ink)">${esc(lastSupabaseError)}</p>` : ''}
+            <div class="flex flex-wrap gap-2">
+              <button class="btn btn-secondary !py-2 !px-3.5 !text-xs" onclick="syncFromSupabase(true)">↻ Pobierz z Supabase</button>
+              <button class="btn btn-secondary !py-2 !px-3.5 !text-xs" onclick="pushAllToSupabase()">↑ Wyślij lokalne do Supabase</button>
+            </div>
+          </div>
           <div class="grid grid-cols-2 gap-2">
             <button class="btn btn-secondary" onclick="openNewTypeForm()">＋ Rodzaj</button>
             <button class="btn btn-primary" onclick="openNewEmployeeForm()">＋ Pracownik</button>
@@ -1106,8 +1158,8 @@
           </div>
           <div class="panel p-4 space-y-2" style="border-color:var(--error-ink)">
             <h2 class="text-sm font-bold" style="color:var(--error-ink)">Strefa testowa / reset</h2>
-            <p class="text-xs" style="color:var(--secondary)">Czyści lokalne narzędzia, pracowników, rodzaje, historię, wygenerowane dokumenty i liczniki numeracji (nie usuwa rekordów z bazy Supabase).</p>
-            <button class="btn btn-danger w-full" onclick="resetAllAppData()">🗑 Wyzeruj dane do zera</button>
+            <p class="text-xs" style="color:var(--secondary)">Czyści lokalne narzędzia, pracowników, rodzaje, historię, dokumenty, numerację oraz rekordy w bazie Supabase (nie usuwa samych tabel ani konfiguracji połączenia).</p>
+            <button class="btn btn-danger w-full" onclick="resetAllAppData()">🗑 Wyzeruj całość (lokalnie + Supabase)</button>
           </div>
         `;
       }
