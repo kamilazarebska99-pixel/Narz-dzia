@@ -181,7 +181,7 @@
     function docPrefix(type) {
       if (type === 'WZ_SERWIS') return 'WZ-S';
       if (type === 'LIKWIDACJA') return 'PrZ';
-      return type; // WZ, PW
+      return type;
     }
 
     function docSeqBucketKey(type, firma, dateISO) {
@@ -360,19 +360,9 @@
 
     function defaultData() {
       return {
-        narzedzia: [{
-          id: uid('n'), kodQr: 'NRZ-001', nrWewnetrzny: 'W-01/2026', nrSeryjny: 'SN-884120',
-          rodzajNazwa: 'Wiertarka udarowa', firma: DEFAULT_FIRMA, dataZakupu: '2026-01-15',
-          nrFaktury: 'FV/2026/01/12', aktualnyPracownik: 'Magazyn', status: 'Sprawny',
-          powodLikwidacji: null, dataLikwidacji: null, uwagiLikwidacja: null
-        }],
-        rodzaje_narzedzi: [
-          { id: uid('r'), nazwaRodzaju: 'Wiertarka udarowa' },
-          { id: uid('r'), nazwaRodzaju: 'Wkrętarka akumulatorowa' },
-          { id: uid('r'), nazwaRodzaju: 'Szlifierka kątowa' },
-          { id: uid('r'), nazwaRodzaju: 'Zgrzewarka do rur' }
-        ],
-        pracownicy: [{ id: uid('p'), imieNazwisko: 'Magazyn', stanowisko: 'Lokalizacja domyślna' }],
+        narzedzia: [],
+        rodzaje_narzedzi: [],
+        pracownicy: [],
         historia: []
       };
     }
@@ -1016,6 +1006,30 @@
     async function submitNewEmployee(e) { e.preventDefault(); const row = { id: uid('p'), imieNazwisko: document.getElementById('emp-name').value.trim() }; db.pracownicy.push(row); saveCache(); closeModal(); render(); }
     function setThemeMode(mode) { state.theme = mode; localStorage.setItem('narzedzia_theme', mode); applyTheme(); render(); }
 
+    function resetAllAppData() {
+      if (!confirm('Czy na pewno chcesz wyzerować wszystkie narzędzia, pracowników, rodzaje, historię, dokumenty oraz numerację?\n\nTej operacji nie można cofnąć.')) return;
+
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(DOCS_STORE_KEY);
+      localStorage.removeItem(DOC_SEQ_KEY);
+
+      db = {
+        narzedzia: [],
+        rodzaje_narzedzi: [],
+        pracownicy: [],
+        historia: []
+      };
+      docsRegistry = [];
+      state.selectedIds = [];
+      state.batchMode = false;
+      state.search = '';
+
+      saveCache();
+      saveDocsStore(docsRegistry);
+      showToast('Wyzerowano dane lokalne, dokumenty i numerację.');
+      render();
+    }
+
     function filterToolsBySearch(tools) { const q = state.search.trim().toLowerCase(); if (!q) return tools; return tools.filter(t => [t.kodQr, t.rodzajNazwa, t.firma, t.aktualnyPracownik].some(v => (v || '').toLowerCase().includes(q))); }
     function buildGroupsHtml(tools, emptyTitle, emptyDesc) {
       const filtered = filterToolsBySearch(tools), map = new Map();
@@ -1079,7 +1093,23 @@
           </div>
         `;
       } else if (state.tab === 'ustawienia') {
-        bodyHtml = `<h1 class="text-2xl font-bold">Ustawienia</h1><div class="grid grid-cols-2 gap-2"><button class="btn btn-secondary" onclick="openNewTypeForm()">＋ Rodzaj</button><button class="btn btn-primary" onclick="openNewEmployeeForm()">＋ Pracownik</button></div><div class="grid grid-cols-3 gap-2"><button class="btn ${state.theme === 'system' ? 'btn-primary' : 'btn-secondary'}" onclick="setThemeMode('system')">System</button><button class="btn ${state.theme === 'light' ? 'btn-primary' : 'btn-secondary'}" onclick="setThemeMode('light')">Jasny</button><button class="btn ${state.theme === 'dark' ? 'btn-primary' : 'btn-secondary'}" onclick="setThemeMode('dark')">Ciemny</button></div>`;
+        bodyHtml = `
+          <h1 class="text-2xl font-bold">Ustawienia</h1>
+          <div class="grid grid-cols-2 gap-2">
+            <button class="btn btn-secondary" onclick="openNewTypeForm()">＋ Rodzaj</button>
+            <button class="btn btn-primary" onclick="openNewEmployeeForm()">＋ Pracownik</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button class="btn ${state.theme === 'system' ? 'btn-primary' : 'btn-secondary'}" onclick="setThemeMode('system')">System</button>
+            <button class="btn ${state.theme === 'light' ? 'btn-primary' : 'btn-secondary'}" onclick="setThemeMode('light')">Jasny</button>
+            <button class="btn ${state.theme === 'dark' ? 'btn-primary' : 'btn-secondary'}" onclick="setThemeMode('dark')">Ciemny</button>
+          </div>
+          <div class="panel p-4 space-y-2" style="border-color:var(--error-ink)">
+            <h2 class="text-sm font-bold" style="color:var(--error-ink)">Strefa testowa / reset</h2>
+            <p class="text-xs" style="color:var(--secondary)">Czyści lokalne narzędzia, pracowników, rodzaje, historię, wygenerowane dokumenty i liczniki numeracji (nie usuwa rekordów z bazy Supabase).</p>
+            <button class="btn btn-danger w-full" onclick="resetAllAppData()">🗑 Wyzeruj dane do zera</button>
+          </div>
+        `;
       }
 
       app.innerHTML = `
