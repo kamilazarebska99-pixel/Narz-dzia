@@ -336,13 +336,11 @@
       return missing;
     }
 
-    function mergeMissingIntoNotes(currentNotes, missing) {
-      if (!missing.length) return (currentNotes || '').trim();
-      const base = (currentNotes || '').trim();
-      const line = `Brakuje: ${missing.join(', ')}`;
-      if (base.toLowerCase().includes(line.toLowerCase())) return base;
-      const cleaned = base.replace(/Brakuje:[^·\n]*/gi, '').replace(/\s*·\s*$/, '').trim();
-      return cleaned ? `${cleaned} · ${line}` : line;
+    function cleanMissingText(notes) {
+      return String(notes || '')
+        .replace(/(?:^|\s*·\s*)Brakuje:[^·\n]*/gi, '')
+        .replace(/^\s*·\s*|\s*·\s*$/g, '')
+        .trim();
     }
 
     function isSupabaseConfigured() {
@@ -586,7 +584,7 @@
         const rows = items.map((it, i) => {
           const st = it.statusDoc || it.status || 'Sprawny';
           const missing = Array.isArray(it.missingItems) ? it.missingItems : [];
-          const notes = (it.uwagiDoc || '').trim();
+          const notes = cleanMissingText(it.uwagiDoc || '');
           const extraHtml = [
             missing.length ? `<div class="missing-alert">BRAK: ${esc(missing.join(', '))}</div>` : '',
             notes ? `<div>${esc(notes)}</div>` : ''
@@ -637,21 +635,9 @@
 
       if (doc.type === 'WZ') {
         const isSite = doc.issueTarget === 'budowa';
-        const formatItemExtra = (it) => {
-          const a = normalizeAcc(it.accessoriesDoc);
-          const tags = [
-            a.walizka ? 'Walizka' : '',
-            a.ladowarka ? 'Ładowarka/aku' : '',
-            a.instrukcja ? 'Instrukcja/gwar.' : '',
-            a.osprzet ? 'Osprzęt' : ''
-          ].filter(Boolean);
-          const custom = a.custom;
+        const formatItemNotes = (it) => {
           const notes = (it.uwagiDoc || '').trim();
-          const lines = [];
-          if (tags.length) lines.push(`<div><strong>Wyposażenie:</strong> ${esc(tags.join(', '))}</div>`);
-          if (custom) lines.push(`<div><strong>Inny osprzęt:</strong> ${esc(custom)}</div>`);
-          if (notes) lines.push(`<div><strong>Uwagi:</strong> ${esc(notes)}</div>`);
-          return lines.length ? lines.join('') : '<span style="color:#6b7280;">brak</span>';
+          return notes ? esc(notes) : '<span style="color:#6b7280;">brak</span>';
         };
         const rows = items.map((it, i) => `
           <tr>
@@ -660,7 +646,7 @@
             <td>${esc(it.nrSeryjny || '—')}</td>
             <td>${esc(it.kodQr || it.nrWewnetrzny || '—')}</td>
             <td style="text-align:center;">1</td>
-            <td>${formatItemExtra(it)}</td>
+            <td>${formatItemNotes(it)}</td>
           </tr>
         `).join('');
         return `
@@ -676,7 +662,7 @@
               <tr><td><strong>Wydający:</strong></td><td>${esc(doc.issuer || '—')}</td></tr>
               <tr><td><strong>${isSite ? 'Odpowiedzialny za budowę:' : 'Odbierający (na stan):'}</strong></td><td>${esc(doc.party || '—')}</td></tr>
             </table></div>
-            <div class="doc-box"><table><thead><tr style="background:#f3f4f6;"><th>Lp.</th><th>Nazwa</th><th>Nr seryjny</th><th>Kod QR</th><th>Ilość</th><th>Wyposażenie i uwagi</th></tr></thead><tbody>${rows}</tbody></table></div>
+            <div class="doc-box"><table><thead><tr style="background:#f3f4f6;"><th>Lp.</th><th>Nazwa</th><th>Nr seryjny</th><th>Kod QR</th><th>Ilość</th><th>Uwagi do narzędzia</th></tr></thead><tbody>${rows}</tbody></table></div>
             ${accessoriesBlock}
             <div class="doc-box"><div style="font-weight:700;margin-bottom:4px;">4. Uwagi ogólne</div><div style="min-height:42px;white-space:pre-wrap;">${esc(doc.uwagi || '')}</div></div>
           </div>
@@ -1041,7 +1027,6 @@
       };
       const missing = computeMissingItems(box.accessories, retAcc);
       const alertEl = document.getElementById(`pw-missing-alert-${toolId}`);
-      const notesInput = document.querySelector(`input[data-pw-uwagi-id="${CSS.escape(toolId)}"]`);
       if (alertEl) {
         if (missing.length) {
           alertEl.className = 'text-xs font-bold p-2 rounded-lg';
@@ -1052,9 +1037,6 @@
           alertEl.className = 'hidden';
           alertEl.textContent = '';
         }
-      }
-      if (notesInput && missing.length) {
-        notesInput.value = mergeMissingIntoNotes(notesInput.value, missing);
       }
     }
 
@@ -1079,7 +1061,8 @@
               ${selected.map(t => {
                 const issued = getLastIssuedAccForTool(t);
                 const acc = normalizeAcc(issued.accessories);
-                window.__returnExpectedMap.set(t.id, { accessories: acc, uwagi: issued.uwagi || '' });
+                const cleanNotes = cleanMissingText(issued.uwagi || '');
+                window.__returnExpectedMap.set(t.id, { accessories: acc, uwagi: cleanNotes });
                 const missing = computeMissingItems(acc, acc);
                 return `
                   <div class="panel p-3.5 space-y-2.5">
@@ -1103,7 +1086,7 @@
                     <div id="pw-missing-alert-${esc(t.id)}" class="${missing.length ? 'text-xs font-bold p-2 rounded-lg' : 'hidden'}" style="${missing.length ? 'background:var(--error-bg);color:var(--error-ink)' : ''}">${missing.length ? '⚠️ Brakuje przy zwrocie: ' + esc(missing.join(', ')) : ''}</div>
                     <div>
                       <label class="text-[11px] font-semibold block mb-1" style="color:var(--secondary)">Uwagi do narzędzia</label>
-                      <input type="text" data-pw-uwagi-id="${esc(t.id)}" class="input-field !py-2 !text-sm" value="${esc(issued.uwagi || '')}" placeholder="Uwagi przy przyjęciu na stan..." />
+                      <input type="text" data-pw-uwagi-id="${esc(t.id)}" class="input-field !py-2 !text-sm" value="${esc(cleanNotes)}" placeholder="Uwagi przy przyjęciu na stan..." />
                     </div>
                   </div>
                 `;
@@ -1147,8 +1130,7 @@
         };
         const expected = window.__returnExpectedMap?.get(t.id)?.accessories || normalizeAcc(t.accessories);
         const missingItems = computeMissingItems(expected, retAcc);
-        const rawNotes = (document.querySelector(`input[data-pw-uwagi-id="${CSS.escape(t.id)}"]`)?.value || '').trim();
-        const uwagiDoc = mergeMissingIntoNotes(rawNotes, missingItems);
+        const uwagiDoc = cleanMissingText(document.querySelector(`input[data-pw-uwagi-id="${CSS.escape(t.id)}"]`)?.value || '');
 
         groups.get(key).items.push({ tool: t, nowyStan, accessoriesDoc: retAcc, missingItems, uwagiDoc });
       }
@@ -1433,7 +1415,7 @@
           audio: false
         });
         if (token !== qrSessionToken) {
-          stream.getTracks().forEach(t => t.stop());
+          stream.getTracks().forEach(t => { try { t.stop(); } catch {} });
           return;
         }
         qrStream = stream;
@@ -1617,7 +1599,7 @@
               </div>
               <div>
                 <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Uwagi do WZ / narzędzia</label>
-                <input id="dt-wz-uwagi" class="input-field !py-2 !text-sm" value="${esc(tool.uwagiTool || '')}" placeholder="np. brak zaślepki, rysa na obudowie..." />
+                <input id="dt-wz-uwagi" class="input-field !py-2 !text-sm" value="${esc(cleanMissingText(tool.uwagiTool || ''))}" placeholder="np. brak zaślepki, rysa na obudowie..." />
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <button class="btn btn-primary" ${inWarehouse && empOptions ? '' : 'disabled'} onclick="actionIssueTool('${esc(tool.id)}')">Wydaj (WZ)</button>
