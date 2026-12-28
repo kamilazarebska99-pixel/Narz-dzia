@@ -934,30 +934,51 @@
     }
 
     // --- Skaner QR z trybami sesji (WZ / PW / LIKWIDACJA) ---
-    let qrStream = null, qrTimer = null, qrActive = false;
+    let qrStream = null, qrTimer = null, qrActive = false, qrDetectBusy = false, qrSessionToken = 0;
+    let qrCooldowns = new Map();
     let scanSession = { mode: 'WZ', items: [], unknownCode: null, returnToScanAfterAdd: false };
 
     function stopScanner() {
-      qrActive = false; clearTimeout(qrTimer);
-      qrStream?.getTracks().forEach(t => t.stop()); qrStream = null;
+      qrSessionToken += 1;
+      qrActive = false;
+      qrDetectBusy = false;
+      clearTimeout(qrTimer);
+      qrTimer = null;
+      if (qrStream) {
+        qrStream.getTracks().forEach(t => { try { t.stop(); } catch {} });
+        qrStream = null;
+      }
+      const video = document.getElementById('qr-video');
+      if (video) {
+        try { video.pause(); } catch {}
+        video.srcObject = null;
+      }
     }
 
     function openQrScanner(presetMode = null, keepItems = false) {
       stopScanner();
-      scanSession = { mode: presetMode || 'WZ', items: keepItems ? scanSession.items : [], unknownCode: null, returnToScanAfterAdd: false };
-      renderScannerModal(); startCameraDetector();
+      qrCooldowns.clear();
+      scanSession = {
+        mode: presetMode || 'WZ',
+        items: keepItems ? scanSession.items : [],
+        unknownCode: null,
+        returnToScanAfterAdd: false
+      };
+      renderScannerModal();
+      startCameraDetector();
     }
 
     function setScanMode(mode) {
-      stopScanner(); scanSession.mode = mode; scanSession.unknownCode = null;
-      if (mode === 'LIKWIDACJA' && scanSession.items.length > 1) scanSession.items = scanSession.items.slice(0, 1);
-      renderScannerModal(); startCameraDetector();
+      scanSession.mode = mode;
+      scanSession.unknownCode = null;
+      if (mode === 'LIKWIDACJA' && scanSession.items.length > 1) {
+        scanSession.items = scanSession.items.slice(0, 1);
+      }
+      syncScannerUI();
     }
 
     function renderScannerModal() {
       const mode = scanSession.mode;
-      const unknown = scanSession.unknownCode;
-      const scannedTools = scanSession.items.map(id => db.narzedzia.find(t => t.id === id)).filter(Boolean);
       const modeInfo = {
         WZ: 'Zbiorcze wydanie — zeskanuj wszystkie kody QR, a następnie zatwierdź i wygeneruj WZ (na stan lub na budowę).',
         PW: 'Zbiorcze przyjęcie — zeskanuj wszystkie kody QR, a następnie zatwierdź i wygeneruj PW.',
@@ -967,26 +988,20 @@
       document.getElementById('modal-root').innerHTML = `
         <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
           <div class="drawer-panel space-y-4">
-            <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Skaner QR</h2><button class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div>
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold">Skaner QR</h2>
+              <button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
+            </div>
             <div class="panel p-3 space-y-2">
               <p class="text-xs font-semibold" style="color:var(--secondary)">Wybierz tryb operacji:</p>
-              <div class="grid grid-cols-3 gap-2">
-                <button type="button" class="btn ${mode === 'WZ' ? 'btn-primary' : 'btn-secondary'} !text-xs !py-2" onclick="setScanMode('WZ')">Zbiorcze WZ</button>
-                <button type="button" class="btn ${mode === 'PW' ? 'btn-primary' : 'btn-secondary'} !text-xs !py-2" onclick="setScanMode('PW')">Zbiorcze PW</button>
-                <button type="button" class="btn ${mode === 'LIKWIDACJA' ? 'btn-primary' : 'btn-secondary'} !text-xs !py-2" onclick="setScanMode('LIKWIDACJA')">Likwidacja</button>
+              <div class="grid grid-cols-3 gap-2" id="qr-mode-btns">
+                <button type="button" data-mode="WZ" class="btn ${mode === 'WZ' ? 'btn-primary' : 'btn-secondary'} !text-xs !py-2" onclick="setScanMode('WZ')">Zbiorcze WZ</button>
+                <button type="button" data-mode="PW" class="btn ${mode === 'PW' ? 'btn-primary' : 'btn-secondary'} !text-xs !py-2" onclick="setScanMode('PW')">Zbiorcze PW</button>
+                <button type="button" data-mode="LIKWIDACJA" class="btn ${mode === 'LIKWIDACJA' ? 'btn-primary' : 'btn-secondary'} !text-xs !py-2" onclick="setScanMode('LIKWIDACJA')">Likwidacja</button>
               </div>
-              <p class="text-xs" style="color:var(--secondary)">${modeInfo[mode]}</p>
+              <p id="qr-mode-info" class="text-xs" style="color:var(--secondary)">${esc(modeInfo[mode])}</p>
             </div>
-            ${unknown ? `
-              <div class="panel p-4 space-y-3" style="border-color:var(--warning-ink);background:var(--warning-bg)">
-                <p class="text-sm font-bold" style="color:var(--warning-ink)">⚠️ Brak kodu QR w bazie: ${esc(unknown)}</p>
-                <p class="text-xs" style="color:var(--primary)">Nie znaleziono urządzenia o takim kodzie. Chcesz je pominąć czy wprowadzić na stan?</p>
-                <div class="grid grid-cols-2 gap-2">
-                  <button type="button" class="btn btn-secondary" onclick="skipUnknownQr()">Pomiń</button>
-                  <button type="button" class="btn btn-primary" onclick="addUnknownQrToStock()">Wprowadź na stan</button>
-                </div>
-              </div>
-            ` : ''}
+            <div id="qr-unknown-box"></div>
             <div class="panel overflow-hidden relative" style="background:#000">
               <video id="qr-video" autoplay playsinline muted class="w-full max-h-56 object-cover block"></video>
               <p id="qr-cam-status" class="text-xs px-3 py-2" style="color:#fff;background:rgba(0,0,0,0.65)">Uruchamianie kamery lub wpisz kod ręcznie poniżej...</p>
@@ -997,86 +1012,228 @@
             </form>
             <div class="space-y-2">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wide" style="color:var(--secondary)">Zeskanowane (${scannedTools.length})</span>
-                ${scannedTools.length ? `<button type="button" class="text-xs font-semibold" style="color:var(--error-ink)" onclick="clearScanSession()">Wyczyść listę</button>` : ''}
+                <span id="qr-count-label" class="text-xs font-bold uppercase tracking-wide" style="color:var(--secondary)">Zeskanowane (0)</span>
+                <button type="button" id="qr-clear-btn" class="hidden text-xs font-semibold" style="color:var(--error-ink)" onclick="clearScanSession()">Wyczyść listę</button>
               </div>
-              ${scannedTools.length ? `
-                <div class="panel divide-y">
-                  ${scannedTools.map(t => `
-                    <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
-                      <div class="min-w-0">
-                        <p class="text-sm font-semibold truncate">${esc(t.rodzajNazwa)} · ${esc(t.kodQr)}</p>
-                        <p class="text-xs" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · ${esc(getToolLocationLabel(t))} · ${esc(t.status)}</p>
-                      </div>
-                      <button type="button" class="btn btn-secondary !py-1 !px-2.5 !text-xs" onclick="removeScannedTool('${esc(t.id)}')">Usuń</button>
-                    </div>
-                  `).join('')}
-                </div>
-              ` : `<div class="panel p-4 text-center text-xs" style="color:var(--secondary)">Brak zeskanowanych kodów w tej sesji.</div>`}
+              <div id="qr-scanned-list"></div>
             </div>
             <div class="pt-2">
-              <button type="button" class="btn btn-primary w-full !py-3" ${scannedTools.length ? '' : 'disabled'} onclick="confirmScanSession()">
-                ${mode === 'WZ' ? 'Zatwierdź i wygeneruj WZ' : mode === 'PW' ? 'Zatwierdź i wygeneruj PW' : 'Zatwierdź i przejdź do likwidacji (PrZ)'}
+              <button type="button" id="qr-confirm-btn" class="btn btn-primary w-full !py-3" disabled onclick="confirmScanSession()">
+                Zatwierdź i wygeneruj WZ
               </button>
             </div>
           </div>
         </div>
       `;
+      syncScannerUI();
+    }
+
+    function syncScannerUI() {
+      const mode = scanSession.mode;
+      const modeInfo = {
+        WZ: 'Zbiorcze wydanie — zeskanuj wszystkie kody QR, a następnie zatwierdź i wygeneruj WZ (na stan lub na budowę).',
+        PW: 'Zbiorcze przyjęcie — zeskanuj wszystkie kody QR, a następnie zatwierdź i wygeneruj PW.',
+        LIKWIDACJA: 'Likwidacja pojedyncza — zeskanuj kod QR urządzenia, aby wystawić protokół PrZ.'
+      };
+
+      document.querySelectorAll('#qr-mode-btns button').forEach(btn => {
+        const active = btn.getAttribute('data-mode') === mode;
+        btn.className = `btn ${active ? 'btn-primary' : 'btn-secondary'} !text-xs !py-2`;
+      });
+      const infoEl = document.getElementById('qr-mode-info');
+      if (infoEl) infoEl.textContent = modeInfo[mode];
+
+      const unknownBox = document.getElementById('qr-unknown-box');
+      if (unknownBox) {
+        const unknown = scanSession.unknownCode;
+        unknownBox.innerHTML = unknown ? `
+          <div class="panel p-4 space-y-3" style="border-color:var(--warning-ink);background:var(--warning-bg)">
+            <p class="text-sm font-bold" style="color:var(--warning-ink)">⚠️ Brak kodu QR w bazie: ${esc(unknown)}</p>
+            <p class="text-xs" style="color:var(--primary)">Nie znaleziono urządzenia o takim kodzie. Chcesz je pominąć czy wprowadzić na stan?</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="btn btn-secondary" onclick="skipUnknownQr()">Pomiń</button>
+              <button type="button" class="btn btn-primary" onclick="addUnknownQrToStock()">Wprowadź na stan</button>
+            </div>
+          </div>
+        ` : '';
+      }
+
+      const scannedTools = scanSession.items
+        .map(id => db.narzedzia.find(t => t.id === id))
+        .filter(Boolean);
+
+      const countEl = document.getElementById('qr-count-label');
+      if (countEl) countEl.textContent = `Zeskanowane (${scannedTools.length})`;
+
+      const clearBtn = document.getElementById('qr-clear-btn');
+      if (clearBtn) clearBtn.classList.toggle('hidden', scannedTools.length === 0);
+
+      const listEl = document.getElementById('qr-scanned-list');
+      if (listEl) {
+        listEl.innerHTML = scannedTools.length ? `
+          <div class="panel divide-y">
+            ${scannedTools.map(t => `
+              <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold truncate">${esc(t.rodzajNazwa)} · ${esc(t.kodQr)}</p>
+                  <p class="text-xs" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · ${esc(getToolLocationLabel(t))} · ${esc(t.status)}</p>
+                </div>
+                <button type="button" class="btn btn-secondary !py-1 !px-2.5 !text-xs" onclick="removeScannedTool('${esc(t.id)}')">Usuń</button>
+              </div>
+            `).join('')}
+          </div>
+        ` : `<div class="panel p-4 text-center text-xs" style="color:var(--secondary)">Brak zeskanowanych kodów w tej sesji.</div>`;
+      }
+
+      const confirmBtn = document.getElementById('qr-confirm-btn');
+      if (confirmBtn) {
+        confirmBtn.disabled = scannedTools.length === 0;
+        confirmBtn.textContent = mode === 'WZ'
+          ? 'Zatwierdź i wygeneruj WZ'
+          : mode === 'PW'
+            ? 'Zatwierdź i wygeneruj PW'
+            : 'Zatwierdź i przejdź do likwidacji (PrZ)';
+      }
     }
 
     async function startCameraDetector() {
+      const token = qrSessionToken;
       const video = document.getElementById('qr-video');
       const statusEl = document.getElementById('qr-cam-status');
-      if (!navigator.mediaDevices?.getUserMedia || !video) { if (statusEl) statusEl.textContent = 'Kamera niedostępna — użyj pola ręcznego.'; return; }
+      if (!navigator.mediaDevices?.getUserMedia || !video) {
+        if (statusEl) statusEl.textContent = 'Kamera niedostępna — użyj pola ręcznego.';
+        return;
+      }
       try {
-        qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        video.srcObject = qrStream; qrActive = true;
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        if (token !== qrSessionToken) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
+        qrStream = stream;
+        video.srcObject = stream;
+        await video.play().catch(() => {});
+        qrActive = true;
+
         const hasDetector = typeof window.BarcodeDetector === 'function';
         const detector = hasDetector ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
-        if (statusEl) statusEl.textContent = hasDetector ? 'Skanowanie aktywne...' : 'Podgląd kamery aktywny (wpisz kod ręcznie, jeśli nie czyta).';
-        let lastCode = '', lastAt = 0;
+        if (statusEl) {
+          statusEl.textContent = hasDetector
+            ? 'Skanowanie aktywne...'
+            : 'Podgląd kamery aktywny (wpisz kod ręcznie, jeśli nie czyta).';
+        }
+
         const tick = async () => {
-          if (!qrActive || !video) return;
-          if (detector && video.readyState >= 2) {
+          if (!qrActive || token !== qrSessionToken) return;
+          if (detector && !qrDetectBusy && video.readyState >= 2 && !scanSession.unknownCode) {
+            qrDetectBusy = true;
             try {
               const codes = await detector.detect(video);
-              const raw = (codes?.[0]?.rawValue || '').trim();
-              const now = Date.now();
-              if (raw && (raw !== lastCode || now - lastAt > 1800)) { lastCode = raw; lastAt = now; processScannedCode(raw); }
+              if (token === qrSessionToken && codes?.length) {
+                const raw = (codes[0]?.rawValue || '').trim();
+                const norm = raw.toLowerCase();
+                const now = Date.now();
+                const lastSeen = qrCooldowns.get(norm) || 0;
+                if (raw && now - lastSeen > 3500) {
+                  qrCooldowns.set(norm, now);
+                  processScannedCode(raw, { fromCamera: true });
+                }
+              }
             } catch {}
+            finally { qrDetectBusy = false; }
           }
-          qrTimer = setTimeout(tick, 350);
+          if (qrActive && token === qrSessionToken) {
+            qrTimer = setTimeout(tick, 600);
+          }
         };
-        tick();
-      } catch { if (statusEl) statusEl.textContent = 'Brak dostępu do kamery — użyj pola ręcznego.'; }
+        qrTimer = setTimeout(tick, 500);
+      } catch {
+        if (statusEl) statusEl.textContent = 'Brak dostępu do kamery — użyj pola ręcznego.';
+      }
     }
 
     function submitScannerManualCode(e) {
       e.preventDefault();
-      const inp = document.getElementById('qr-manual'); const code = (inp?.value || '').trim(); if (!code) return;
-      if (inp) inp.value = ''; processScannedCode(code);
+      const inp = document.getElementById('qr-manual');
+      const code = (inp?.value || '').trim();
+      if (!code) return;
+      if (inp) inp.value = '';
+      processScannedCode(code, { fromCamera: false });
     }
 
-    function processScannedCode(code) {
-      const normalized = String(code).trim().toLowerCase();
+    function processScannedCode(code, { fromCamera = false } = {}) {
+      const trimmed = String(code || '').trim();
+      if (!trimmed) return;
+      const normalized = trimmed.toLowerCase();
       const found = db.narzedzia.find(t => (t.kodQr || '').trim().toLowerCase() === normalized);
-      if (!found) { scanSession.unknownCode = code.trim(); renderScannerModal(); startCameraDetector(); return; }
+
+      if (!found) {
+        if (fromCamera && scanSession.unknownCode?.toLowerCase() === normalized) return;
+        scanSession.unknownCode = trimmed;
+        syncScannerUI();
+        return;
+      }
+
       scanSession.unknownCode = null;
-      if (found.status === 'Likwidacja') { showToast(`Urządzenie ${found.kodQr} jest już zlikwidowane.`); return; }
-      if (scanSession.mode === 'WZ' && !isInWarehouse(found)) { showToast(`Blokada WZ: ${found.kodQr} nie jest na magazynie.`); return; }
-      if (scanSession.mode === 'PW' && isInWarehouse(found)) { showToast(`Blokada PW: ${found.kodQr} jest już na magazynie.`); return; }
-      if (scanSession.mode === 'LIKWIDACJA') scanSession.items = [found.id];
-      else if (!scanSession.items.includes(found.id)) scanSession.items.push(found.id);
-      showToast(`Dodano: ${found.kodQr}`);
-      renderScannerModal(); startCameraDetector();
+      if (found.status === 'Likwidacja') {
+        if (!fromCamera) showToast(`Urządzenie ${found.kodQr} jest już zlikwidowane.`);
+        return;
+      }
+      if (scanSession.mode === 'WZ' && !isInWarehouse(found)) {
+        if (!fromCamera) showToast(`Blokada WZ: ${found.kodQr} nie jest na magazynie.`);
+        return;
+      }
+      if (scanSession.mode === 'PW' && isInWarehouse(found)) {
+        if (!fromCamera) showToast(`Blokada PW: ${found.kodQr} jest już na magazynie.`);
+        return;
+      }
+
+      if (scanSession.mode === 'LIKWIDACJA') {
+        scanSession.items = [found.id];
+      } else if (!scanSession.items.includes(found.id)) {
+        scanSession.items.push(found.id);
+      }
+
+      if (!fromCamera) showToast(`Dodano: ${found.kodQr}`);
+      syncScannerUI();
     }
 
-    function skipUnknownQr() { scanSession.unknownCode = null; renderScannerModal(); startCameraDetector(); }
-    function addUnknownQrToStock() { const code = scanSession.unknownCode || ''; scanSession.unknownCode = null; scanSession.returnToScanAfterAdd = true; stopScanner(); openNewToolForm(code); }
-    function removeScannedTool(id) { scanSession.items = scanSession.items.filter(x => x !== id); renderScannerModal(); startCameraDetector(); }
-    function clearScanSession() { scanSession.items = []; scanSession.unknownCode = null; renderScannerModal(); startCameraDetector(); }
+    function skipUnknownQr() {
+      const code = scanSession.unknownCode;
+      if (code) qrCooldowns.set(code.toLowerCase(), Date.now() + 5000);
+      scanSession.unknownCode = null;
+      syncScannerUI();
+    }
+
+    function addUnknownQrToStock() {
+      const code = scanSession.unknownCode || '';
+      scanSession.unknownCode = null;
+      scanSession.returnToScanAfterAdd = true;
+      stopScanner();
+      openNewToolForm(code);
+    }
+
+    function removeScannedTool(id) {
+      const tool = db.narzedzia.find(t => t.id === id);
+      if (tool?.kodQr) qrCooldowns.delete(tool.kodQr.trim().toLowerCase());
+      scanSession.items = scanSession.items.filter(x => x !== id);
+      syncScannerUI();
+    }
+
+    function clearScanSession() {
+      scanSession.items = [];
+      scanSession.unknownCode = null;
+      qrCooldowns.clear();
+      syncScannerUI();
+    }
+
     function confirmScanSession() {
-      const ids = scanSession.items.slice(); if (!ids.length) return; stopScanner();
+      const ids = scanSession.items.slice();
+      if (!ids.length) return;
+      stopScanner();
       if (scanSession.mode === 'WZ') openBatchIssueModal(ids);
       else if (scanSession.mode === 'PW') openBatchReturnModal(ids);
       else openLiquidationModal(ids[0]);
