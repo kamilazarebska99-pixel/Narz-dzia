@@ -1376,7 +1376,22 @@
                 </div>
               ` : ''}
               <select id="dt-emp" class="input-field" ${inWarehouse ? '' : 'disabled'}>${empOptions || '<option value="">Brak</option>'}</select>
-              ${inWarehouse ? `<div><input id="dt-wz-return" type="date" class="input-field" /><label class="flex items-center gap-1.5 text-xs mt-1.5"><input id="dt-wz-indef" type="checkbox" onchange="toggleWzIndefinite('dt-wz-indef','dt-wz-return')" /> Nieokreślony / "-"</label></div>` : ''}
+              ${inWarehouse ? `
+                <div><input id="dt-wz-return" type="date" class="input-field" /><label class="flex items-center gap-1.5 text-xs mt-1.5"><input id="dt-wz-indef" type="checkbox" onchange="toggleWzIndefinite('dt-wz-indef','dt-wz-return')" /> Nieokreślony / "-"</label></div>
+                <div class="space-y-1.5 pt-1 text-xs">
+                  <span class="font-semibold block" style="color:var(--secondary)">Wyposażenie wydawane z narzędziem</span>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-walizka" type="checkbox" /> Walizka / skrzynia transportowa</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-ladowarka" type="checkbox" /> Ładowarka / akumulator</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-instrukcja" type="checkbox" /> Instrukcja / karta gwarancyjna</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-osprzet" type="checkbox" /> Osprzęt dodatkowy</label>
+                  </div>
+                </div>
+                <div>
+                  <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Uwagi do WZ / narzędzia</label>
+                  <input id="dt-wz-uwagi" class="input-field !py-2 !text-sm" placeholder="np. 2 akumulatory 5Ah, brak zaślepki..." />
+                </div>
+              ` : ''}
               <div class="grid grid-cols-2 gap-2">
                 <button class="btn btn-primary" ${inWarehouse && empOptions ? '' : 'disabled'} onclick="actionIssueTool('${esc(tool.id)}')">Wydaj (WZ)</button>
                 <button class="btn btn-secondary" ${!inWarehouse ? '' : 'disabled'} onclick="actionReturnTool('${esc(tool.id)}')">Zwróć (PW)</button>
@@ -1435,19 +1450,40 @@
       const siteName = (document.getElementById('dt-wz-site-name')?.value || '').trim();
       if (issueTarget === 'budowa' && !siteName) { showToast('Wpisz nazwę budowy.'); return; }
       const returnDate = document.getElementById('dt-wz-indef')?.checked ? '-' : (document.getElementById('dt-wz-return')?.value || '-');
+
+      const accessories = {
+        walizka: Boolean(document.getElementById('dt-acc-walizka')?.checked),
+        ladowarka: Boolean(document.getElementById('dt-acc-ladowarka')?.checked),
+        instrukcja: Boolean(document.getElementById('dt-acc-instrukcja')?.checked),
+        osprzet: Boolean(document.getElementById('dt-acc-osprzet')?.checked)
+      };
+      const uwagi = (document.getElementById('dt-wz-uwagi')?.value || '').trim();
+
       const date = todayISO();
       const alloc = allocateDocNumber('WZ', tool.firma || DEFAULT_FIRMA, date);
+      const docItem = { ...tool, accessoriesDoc: accessories, uwagiDoc: uwagi };
       const doc = registerDocument({
         type: 'WZ', issueTarget, siteName: issueTarget === 'budowa' ? siteName : null,
         firma: tool.firma || DEFAULT_FIRMA, number: alloc.number, seqBucket: alloc.seqBucket, seqLp: alloc.seqLp,
-        date, returnDate, issuer: '', party: emp, items: [{ ...tool }], accessories: {}
+        date, returnDate, issuer: '', party: emp, items: [docItem], accessories, uwagi
       });
       tool.aktualnyPracownik = emp;
       tool.miejsceBudowy = issueTarget === 'budowa' ? siteName : null;
       saveCache(); render();
       try {
         if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool));
-        const note = issueTarget === 'budowa' ? `Budowa: ${siteName} (odpowiedzialny: ${emp}) · WZ ${alloc.number}` : `Stan pracownika · WZ ${alloc.number}`;
+        const accLabels = [
+          accessories.walizka ? 'walizka' : '',
+          accessories.ladowarka ? 'ładowarka/aku' : '',
+          accessories.instrukcja ? 'instrukcja/gwarancja' : '',
+          accessories.osprzet ? 'osprzęt' : ''
+        ].filter(Boolean).join(', ');
+        const note = [
+          issueTarget === 'budowa' ? `Budowa: ${siteName} (odpowiedzialny: ${emp})` : 'Stan pracownika',
+          `WZ ${alloc.number}`,
+          accLabels ? `Wyposażenie: ${accLabels}` : '',
+          uwagi ? `Uwagi: ${uwagi}` : ''
+        ].filter(Boolean).join(' · ');
         await logEvent(tool.kodQr, 'Wydanie', emp, tool.status, note, date);
       } catch (err) { console.error(err); }
       openDocumentsModal([doc], `Protokół wydania (${alloc.number})`);
