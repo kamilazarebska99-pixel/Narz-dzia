@@ -174,6 +174,12 @@
       return (tool.aktualnyPracownik || 'Magazyn') === 'Magazyn';
     }
 
+    function getToolLocationLabel(tool) {
+      if (isInWarehouse(tool)) return 'Magazyn';
+      if (tool.miejsceBudowy) return `Budowa: ${tool.miejsceBudowy} (odp. ${tool.aktualnyPracownik})`;
+      return tool.aktualnyPracownik;
+    }
+
     function companyKey(firma) {
       return String(firma || DEFAULT_FIRMA).replace(/[^a-zA-Z0-9]+/g, '_').toUpperCase();
     }
@@ -201,9 +207,7 @@
       } catch { return { counters: {}, freeNumbers: {} }; }
     }
 
-    function saveSeqStore(store) {
-      localStorage.setItem(DOC_SEQ_KEY, JSON.stringify(store));
-    }
+    function saveSeqStore(store) { localStorage.setItem(DOC_SEQ_KEY, JSON.stringify(store)); }
 
     function allocateDocNumber(type, firma, dateISO) {
       const dt = dateISO ? new Date(dateISO + 'T00:00:00') : new Date();
@@ -211,10 +215,8 @@
       const month = String(Number.isNaN(dt.getTime()) ? (new Date().getMonth() + 1) : (dt.getMonth() + 1));
       const prefix = docPrefix(type);
       const bucket = docSeqBucketKey(type, firma, dateISO);
-
       const store = loadSeqStore();
       const freeList = Array.isArray(store.freeNumbers[bucket]) ? store.freeNumbers[bucket] : [];
-
       let lp;
       if (freeList.length > 0) {
         freeList.sort((a, b) => a - b);
@@ -225,12 +227,7 @@
         store.counters[bucket] = lp;
       }
       saveSeqStore(store);
-
-      return {
-        number: `${prefix}/${lp}/${month}/${year}`,
-        seqBucket: bucket,
-        seqLp: lp
-      };
+      return { number: `${prefix}/${lp}/${month}/${year}`, seqBucket: bucket, seqLp: lp };
     }
 
     function releaseDocNumber(doc) {
@@ -246,16 +243,10 @@
     }
 
     function loadDocsStore() {
-      try {
-        const arr = JSON.parse(localStorage.getItem(DOCS_STORE_KEY) || '[]');
-        return Array.isArray(arr) ? arr : [];
-      } catch { return []; }
+      try { const arr = JSON.parse(localStorage.getItem(DOCS_STORE_KEY) || '[]'); return Array.isArray(arr) ? arr : []; }
+      catch { return []; }
     }
-
-    function saveDocsStore(docs) {
-      localStorage.setItem(DOCS_STORE_KEY, JSON.stringify(docs));
-    }
-
+    function saveDocsStore(docs) { localStorage.setItem(DOCS_STORE_KEY, JSON.stringify(docs)); }
     let docsRegistry = loadDocsStore();
 
     function registerDocument(doc) {
@@ -269,6 +260,7 @@
           return tool ? {
             id: tool.id,
             aktualnyPracownik: tool.aktualnyPracownik,
+            miejsceBudowy: tool.miejsceBudowy || null,
             status: tool.status,
             powodLikwidacji: tool.powodLikwidacji,
             dataLikwidacji: tool.dataLikwidacji,
@@ -296,6 +288,7 @@
         id: t.id, kod_qr: t.kodQr, nr_wewnetrzny: t.nrWewnetrzny ?? null, nr_seryjny: t.nrSeryjny ?? null,
         rodzaj_nazwa: t.rodzajNazwa, firma: t.firma || DEFAULT_FIRMA, data_zakupu: t.dataZakupu || null,
         nr_faktury: t.nrFaktury ?? null, aktualny_pracownik: t.aktualnyPracownik || 'Magazyn',
+        miejsce_budowy: t.miejsceBudowy ?? null,
         status: t.status || 'Sprawny', powod_likwidacji: t.powodLikwidacji ?? null,
         data_likwidacji: t.dataLikwidacji || null, uwagi_likwidacja: t.uwagiLikwidacja ?? null
       };
@@ -306,6 +299,7 @@
         id: r.id, kodQr: r.kod_qr, nrWewnetrzny: r.nr_wewnetrzny, nrSeryjny: r.nr_seryjny,
         rodzajNazwa: r.rodzaj_nazwa, firma: r.firma || DEFAULT_FIRMA, dataZakupu: r.data_zakupu,
         nrFaktury: r.nr_faktury, aktualnyPracownik: r.aktualny_pracownik || 'Magazyn',
+        miejsceBudowy: r.miejsce_budowy ?? null,
         status: r.status || 'Sprawny', powodLikwidacji: r.powod_likwidacji,
         dataLikwidacji: r.data_likwidacji, uwagiLikwidacja: r.uwagi_likwidacja
       };
@@ -358,14 +352,7 @@
       if (!res.ok) throw new Error(`Supabase DELETE ALL ${table} (${res.status}): ${await res.text().catch(() => '')}`);
     }
 
-    function defaultData() {
-      return {
-        narzedzia: [],
-        rodzaje_narzedzi: [],
-        pracownicy: [],
-        historia: []
-      };
-    }
+    function defaultData() { return { narzedzia: [], rodzaje_narzedzi: [], pracownicy: [], historia: [] }; }
 
     function loadLocalCache() {
       try {
@@ -373,7 +360,7 @@
         if (!raw) return defaultData();
         const parsed = JSON.parse(raw);
         return {
-          narzedzia: Array.isArray(parsed.narzedzia) ? parsed.narzedzia.map(n => ({ ...n, firma: n.firma || DEFAULT_FIRMA })) : [],
+          narzedzia: Array.isArray(parsed.narzedzia) ? parsed.narzedzia.map(n => ({ ...n, firma: n.firma || DEFAULT_FIRMA, miejsceBudowy: n.miejsceBudowy ?? null })) : [],
           rodzaje_narzedzi: Array.isArray(parsed.rodzaje_narzedzi) ? parsed.rodzaje_narzedzi.filter(r => r && r.nazwaRodzaju) : [],
           pracownicy: Array.isArray(parsed.pracownicy) ? parsed.pracownicy.filter(p => p && p.imieNazwisko) : [],
           historia: Array.isArray(parsed.historia) ? parsed.historia : []
@@ -384,7 +371,7 @@
     let db = loadLocalCache();
     let syncStatus = 'local';
     let lastSupabaseError = '';
-    let state = { tab: 'narzedzia', search: '', theme: localStorage.getItem('narzedzia_theme') || 'system', batchMode: false, selectedIds: [] };
+    let state = { tab: 'narzedzia', search: '', theme: localStorage.getItem('narzedzia_theme') || 'system', batchMode: false, selectedIds: [], selectedEmployee: null };
 
     function saveCache() { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
 
@@ -475,6 +462,14 @@
       return COMPANY_PROFILES[firma] || { nazwa: firma || DEFAULT_FIRMA, nip: '', adres: '' };
     }
 
+    function getLastIssueDateForTool(kodQr, employeeName) {
+      const events = db.historia
+        .filter(h => h.kodQr === kodQr && h.typZdarzenia === 'Wydanie' && (!employeeName || h.pracownik === employeeName))
+        .slice()
+        .reverse();
+      return events[0]?.dataWydania || null;
+    }
+
     function buildDocumentHtml(doc) {
       const co = getCompanyProfile(doc.firma);
       const items = doc.items || [];
@@ -535,14 +530,21 @@
       }
 
       if (doc.type === 'WZ') {
+        const isSite = doc.issueTarget === 'budowa';
         const rows = items.map((it, i) => `<tr><td style="text-align:center;">${i + 1}.</td><td>${esc(it.rodzajNazwa || '—')}</td><td>${esc(it.nrSeryjny || '—')}</td><td>${esc(it.kodQr || it.nrWewnetrzny || '—')}</td><td style="text-align:center;">1</td></tr>`).join('');
         return `
           <div class="doc-sheet">
             <div style="text-align:center;border-bottom:2px solid #111827;padding-bottom:8px;margin-bottom:10px;">
               <div style="font-size:16px;font-weight:700;">PROTOKÓŁ WYDANIA ZEWNĘTRZNEGO NARZĘDZIA / SPRZĘTU</div>
+              <div style="font-size:11px;color:#4b5563;">${isSite ? `Wydanie na budowę: ${esc(doc.siteName || '—')} · Odpowiedzialność: ${esc(doc.party || '—')}` : 'Wydanie na stan pracownika'}</div>
             </div>
             <table style="margin-bottom:10px;"><tr><td><strong>Nr dokumentu:</strong> ${esc(doc.number)}</td><td><strong>Data wydania:</strong> ${esc(formatDateDot(doc.date))} r.</td><td><strong>Planowany zwrot:</strong> ${esc(formatReturnDate(doc.returnDate))}</td></tr></table>
-            <div class="doc-box"><table><tr><td style="width:32%;"><strong>Firma:</strong></td><td>${companyBlock}</td></tr><tr><td><strong>Wydający:</strong></td><td>${esc(doc.issuer || '—')}</td></tr><tr><td><strong>Odbierający:</strong></td><td>${esc(doc.party || '—')}</td></tr></table></div>
+            <div class="doc-box"><table>
+              <tr><td style="width:32%;"><strong>Firma:</strong></td><td>${companyBlock}</td></tr>
+              <tr><td><strong>Typ wydania:</strong></td><td>${isSite ? `Budowa (${esc(doc.siteName || '—')})` : 'Stan pracownika'}</td></tr>
+              <tr><td><strong>Wydający:</strong></td><td>${esc(doc.issuer || '—')}</td></tr>
+              <tr><td><strong>${isSite ? 'Odpowiedzialny za budowę:' : 'Odbierający (na stan):'}</strong></td><td>${esc(doc.party || '—')}</td></tr>
+            </table></div>
             <div class="doc-box"><table><thead><tr style="background:#f3f4f6;"><th>Lp.</th><th>Nazwa</th><th>Nr seryjny</th><th>Kod QR</th><th>Ilość</th></tr></thead><tbody>${rows}</tbody></table></div>
             ${accessoriesBlock}
             <div class="doc-box"><div style="font-weight:700;margin-bottom:4px;">4. Uwagi</div><div style="min-height:42px;white-space:pre-wrap;">${esc(doc.uwagi || '')}</div></div>
@@ -682,6 +684,7 @@
         const tool = db.narzedzia.find(t => t.id === snap.id);
         if (tool) {
           tool.aktualnyPracownik = snap.aktualnyPracownik;
+          tool.miejsceBudowy = snap.miejsceBudowy ?? null;
           tool.status = snap.status;
           tool.powodLikwidacji = snap.powodLikwidacji;
           tool.dataLikwidacji = snap.dataLikwidacji;
@@ -712,6 +715,13 @@
       if (cb.checked) inp.value = '';
     }
 
+    function toggleWzTargetFields(targetSelectId, siteBoxId) {
+      const sel = document.getElementById(targetSelectId);
+      const box = document.getElementById(siteBoxId);
+      if (!sel || !box) return;
+      box.classList.toggle('hidden', sel.value !== 'budowa');
+    }
+
     function openBatchIssueModal(preselectedIds = null) {
       const ids = Array.isArray(preselectedIds) ? preselectedIds : state.selectedIds;
       const selected = db.narzedzia.filter(t => ids.includes(t.id) && t.status !== 'Likwidacja');
@@ -729,6 +739,17 @@
             <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Zbiorcze wydanie (WZ)</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div>
             ${damaged.length ? `<div class="p-3 rounded-lg text-xs font-medium" style="background:var(--warning-bg);color:var(--warning-ink)">⚠️ Sprzęt w statusie naprawy/serwisu: ${damaged.map(t => esc(t.kodQr)).join(', ')}</div>` : ''}
             <p class="text-xs" style="color:var(--secondary)">Pozycji: <strong>${selected.length}</strong> · Powstanie <strong>${companies.length}</strong> dokument(ów) WZ wg firmy.</p>
+            <div>
+              <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Typ wydania *</label>
+              <select id="wz-target" class="input-field" onchange="toggleWzTargetFields('wz-target','wz-site-box')">
+                <option value="stan">Na stan pracownika</option>
+                <option value="budowa">Na budowę (odpowiedzialność pracownika)</option>
+              </select>
+            </div>
+            <div id="wz-site-box" class="hidden">
+              <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nazwa budowy *</label>
+              <input id="wz-site-name" class="input-field" placeholder="np. Budowa Łódź — ul. Piotrkowska 12" />
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data wydania</label><input id="wz-date" type="date" class="input-field" value="${todayISO()}" required /></div>
               <div>
@@ -737,7 +758,7 @@
                 <label class="flex items-center gap-1.5 text-xs mt-1.5 cursor-pointer" style="color:var(--secondary)"><input id="wz-return-indef" type="checkbox" onchange="toggleWzIndefinite('wz-return-indef','wz-return')" /> Nieokreślony / "-"</label>
               </div>
             </div>
-            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Osoba odbierająca *</label><select id="batch-emp" class="input-field" required>${empOpts}</select></div>
+            <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Pracownik (odbierający / odpowiedzialny za budowę) *</label><select id="batch-emp" class="input-field" required>${empOpts}</select></div>
             <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Osoba wydająca</label><input id="wz-issuer" class="input-field" /></div>
             <div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Wydaj i generuj WZ</button></div>
           </form>
@@ -748,6 +769,9 @@
     async function submitBatchIssue(e) {
       e.preventDefault();
       const emp = document.getElementById('batch-emp')?.value; if (!emp) return;
+      const issueTarget = document.getElementById('wz-target')?.value || 'stan';
+      const siteName = (document.getElementById('wz-site-name')?.value || '').trim();
+      if (issueTarget === 'budowa' && !siteName) { showToast('Wpisz nazwę budowy.'); return; }
       const date = document.getElementById('wz-date')?.value || todayISO();
       const returnDate = document.getElementById('wz-return-indef')?.checked ? '-' : (document.getElementById('wz-return')?.value || '-');
       const issuer = (document.getElementById('wz-issuer')?.value || '').trim();
@@ -768,10 +792,18 @@
       const docs = [];
       for (const [firma, items] of byCompany.entries()) {
         const alloc = allocateDocNumber('WZ', firma, date);
-        const doc = registerDocument({ type: 'WZ', firma, number: alloc.number, seqBucket: alloc.seqBucket, seqLp: alloc.seqLp, date, returnDate, issuer, party: emp, items: items.map(x => ({ ...x })), accessories: {} });
+        const doc = registerDocument({
+          type: 'WZ', issueTarget, siteName: issueTarget === 'budowa' ? siteName : null,
+          firma, number: alloc.number, seqBucket: alloc.seqBucket, seqLp: alloc.seqLp,
+          date, returnDate, issuer, party: emp, items: items.map(x => ({ ...x })), accessories: {}
+        });
         for (const t of items) {
           t.aktualnyPracownik = emp;
-          await logEvent(t.kodQr, 'Wydanie', emp, t.status || 'Sprawny', `Dokument ${alloc.number}`, date);
+          t.miejsceBudowy = issueTarget === 'budowa' ? siteName : null;
+          const note = issueTarget === 'budowa'
+            ? `Budowa: ${siteName} (odpowiedzialny: ${emp}) · WZ ${alloc.number}`
+            : `Stan pracownika · WZ ${alloc.number}`;
+          await logEvent(t.kodQr, 'Wydanie', emp, t.status || 'Sprawny', note, date);
         }
         docs.push(doc);
       }
@@ -799,7 +831,7 @@
               <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Osoba przyjmująca</label><input id="pw-receiver" class="input-field" /></div>
             </div>
             <div class="space-y-2">
-              ${selected.map(t => `<div class="panel p-3 flex items-center justify-between gap-3"><div class="min-w-0"><p class="text-sm font-semibold truncate">${esc(t.rodzajNazwa)} · ${esc(t.kodQr)}</p><p class="text-xs truncate" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · ${esc(t.aktualnyPracownik)}</p></div><select data-ret-id="${esc(t.id)}" class="input-field !w-44 !py-1.5 !text-sm">${PRZYJECIE_STANY.map(st => `<option value="${esc(st)}" ${t.status === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}</select></div>`).join('')}
+              ${selected.map(t => `<div class="panel p-3 flex items-center justify-between gap-3"><div class="min-w-0"><p class="text-sm font-semibold truncate">${esc(t.rodzajNazwa)} · ${esc(t.kodQr)}</p><p class="text-xs truncate" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · ${esc(getToolLocationLabel(t))}</p></div><select data-ret-id="${esc(t.id)}" class="input-field !w-44 !py-1.5 !text-sm">${PRZYJECIE_STANY.map(st => `<option value="${esc(st)}" ${t.status === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}</select></div>`).join('')}
             </div>
             <div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Przyjmij i generuj PW</button></div>
           </form>
@@ -833,9 +865,11 @@
         const docItems = grp.items.map(entry => ({ ...entry.tool, statusDoc: entry.nowyStan }));
         const doc = registerDocument({ type: 'PW', firma: grp.firma, number: alloc.number, seqBucket: alloc.seqBucket, seqLp: alloc.seqLp, date, receiver, party: grp.osoba, items: docItems, accessories: {} });
         for (const entry of grp.items) {
+          const siteInfo = entry.tool.miejsceBudowy ? ` (budowa: ${entry.tool.miejsceBudowy})` : '';
           entry.tool.status = entry.nowyStan;
           entry.tool.aktualnyPracownik = 'Magazyn';
-          await logEvent(entry.tool.kodQr, 'Zwrot', grp.osoba, entry.nowyStan, `PW ${alloc.number}`, date);
+          entry.tool.miejsceBudowy = null;
+          await logEvent(entry.tool.kodQr, 'Zwrot', grp.osoba, entry.nowyStan, `PW ${alloc.number}${siteInfo}`, date);
         }
         docs.push(doc);
       }
@@ -877,11 +911,8 @@
       const powod = document.getElementById('liq-m-powod')?.value || 'Utylizacja';
       const dataLik = document.getElementById('liq-m-data')?.value || todayISO();
       const uwagi = (document.getElementById('liq-m-uwagi')?.value || '').trim();
-      tool.status = 'Likwidacja';
-      tool.powodLikwidacji = powod;
-      tool.dataLikwidacji = dataLik;
-      tool.uwagiLikwidacja = uwagi || null;
-      tool.aktualnyPracownik = 'Magazyn';
+      tool.status = 'Likwidacja'; tool.powodLikwidacji = powod; tool.dataLikwidacji = dataLik; tool.uwagiLikwidacja = uwagi || null;
+      tool.aktualnyPracownik = 'Magazyn'; tool.miejsceBudowy = null;
       saveCache(); render();
       try {
         if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool));
@@ -907,44 +938,28 @@
     let scanSession = { mode: 'WZ', items: [], unknownCode: null, returnToScanAfterAdd: false };
 
     function stopScanner() {
-      qrActive = false;
-      clearTimeout(qrTimer);
-      qrStream?.getTracks().forEach(t => t.stop());
-      qrStream = null;
+      qrActive = false; clearTimeout(qrTimer);
+      qrStream?.getTracks().forEach(t => t.stop()); qrStream = null;
     }
 
     function openQrScanner(presetMode = null, keepItems = false) {
       stopScanner();
-      scanSession = {
-        mode: presetMode || 'WZ',
-        items: keepItems ? scanSession.items : [],
-        unknownCode: null,
-        returnToScanAfterAdd: false
-      };
-      renderScannerModal();
-      startCameraDetector();
+      scanSession = { mode: presetMode || 'WZ', items: keepItems ? scanSession.items : [], unknownCode: null, returnToScanAfterAdd: false };
+      renderScannerModal(); startCameraDetector();
     }
 
     function setScanMode(mode) {
-      stopScanner();
-      scanSession.mode = mode;
-      scanSession.unknownCode = null;
-      if (mode === 'LIKWIDACJA' && scanSession.items.length > 1) {
-        scanSession.items = scanSession.items.slice(0, 1);
-      }
-      renderScannerModal();
-      startCameraDetector();
+      stopScanner(); scanSession.mode = mode; scanSession.unknownCode = null;
+      if (mode === 'LIKWIDACJA' && scanSession.items.length > 1) scanSession.items = scanSession.items.slice(0, 1);
+      renderScannerModal(); startCameraDetector();
     }
 
     function renderScannerModal() {
       const mode = scanSession.mode;
       const unknown = scanSession.unknownCode;
-      const scannedTools = scanSession.items
-        .map(id => db.narzedzia.find(t => t.id === id))
-        .filter(Boolean);
-
+      const scannedTools = scanSession.items.map(id => db.narzedzia.find(t => t.id === id)).filter(Boolean);
       const modeInfo = {
-        WZ: 'Zbiorcze wydanie — zeskanuj wszystkie kody QR, a następnie zatwierdź i wygeneruj WZ.',
+        WZ: 'Zbiorcze wydanie — zeskanuj wszystkie kody QR, a następnie zatwierdź i wygeneruj WZ (na stan lub na budowę).',
         PW: 'Zbiorcze przyjęcie — zeskanuj wszystkie kody QR, a następnie zatwierdź i wygeneruj PW.',
         LIKWIDACJA: 'Likwidacja pojedyncza — zeskanuj kod QR urządzenia, aby wystawić protokół PrZ.'
       };
@@ -952,11 +967,7 @@
       document.getElementById('modal-root').innerHTML = `
         <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
           <div class="drawer-panel space-y-4">
-            <div class="flex items-center justify-between">
-              <h2 class="text-lg font-bold">Skaner QR</h2>
-              <button class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
-            </div>
-
+            <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Skaner QR</h2><button class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div>
             <div class="panel p-3 space-y-2">
               <p class="text-xs font-semibold" style="color:var(--secondary)">Wybierz tryb operacji:</p>
               <div class="grid grid-cols-3 gap-2">
@@ -966,7 +977,6 @@
               </div>
               <p class="text-xs" style="color:var(--secondary)">${modeInfo[mode]}</p>
             </div>
-
             ${unknown ? `
               <div class="panel p-4 space-y-3" style="border-color:var(--warning-ink);background:var(--warning-bg)">
                 <p class="text-sm font-bold" style="color:var(--warning-ink)">⚠️ Brak kodu QR w bazie: ${esc(unknown)}</p>
@@ -977,17 +987,14 @@
                 </div>
               </div>
             ` : ''}
-
             <div class="panel overflow-hidden relative" style="background:#000">
               <video id="qr-video" autoplay playsinline muted class="w-full max-h-56 object-cover block"></video>
               <p id="qr-cam-status" class="text-xs px-3 py-2" style="color:#fff;background:rgba(0,0,0,0.65)">Uruchamianie kamery lub wpisz kod ręcznie poniżej...</p>
             </div>
-
             <form class="flex gap-2" onsubmit="submitScannerManualCode(event)">
               <input id="qr-manual" class="input-field" placeholder="Wpisz lub zeskanuj kod QR, np. NRZ-001" autocomplete="off" />
               <button type="submit" class="btn btn-secondary shrink-0">Dodaj</button>
             </form>
-
             <div class="space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold uppercase tracking-wide" style="color:var(--secondary)">Zeskanowane (${scannedTools.length})</span>
@@ -999,7 +1006,7 @@
                     <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
                       <div class="min-w-0">
                         <p class="text-sm font-semibold truncate">${esc(t.rodzajNazwa)} · ${esc(t.kodQr)}</p>
-                        <p class="text-xs" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · ${esc(t.aktualnyPracownik || 'Magazyn')} · ${esc(t.status)}</p>
+                        <p class="text-xs" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · ${esc(getToolLocationLabel(t))} · ${esc(t.status)}</p>
                       </div>
                       <button type="button" class="btn btn-secondary !py-1 !px-2.5 !text-xs" onclick="removeScannedTool('${esc(t.id)}')">Usuń</button>
                     </div>
@@ -1007,7 +1014,6 @@
                 </div>
               ` : `<div class="panel p-4 text-center text-xs" style="color:var(--secondary)">Brak zeskanowanych kodów w tej sesji.</div>`}
             </div>
-
             <div class="pt-2">
               <button type="button" class="btn btn-primary w-full !py-3" ${scannedTools.length ? '' : 'disabled'} onclick="confirmScanSession()">
                 ${mode === 'WZ' ? 'Zatwierdź i wygeneruj WZ' : mode === 'PW' ? 'Zatwierdź i wygeneruj PW' : 'Zatwierdź i przejdź do likwidacji (PrZ)'}
@@ -1021,18 +1027,13 @@
     async function startCameraDetector() {
       const video = document.getElementById('qr-video');
       const statusEl = document.getElementById('qr-cam-status');
-      if (!navigator.mediaDevices?.getUserMedia || !video) {
-        if (statusEl) statusEl.textContent = 'Kamera niedostępna — użyj pola ręcznego.';
-        return;
-      }
+      if (!navigator.mediaDevices?.getUserMedia || !video) { if (statusEl) statusEl.textContent = 'Kamera niedostępna — użyj pola ręcznego.'; return; }
       try {
         qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        video.srcObject = qrStream;
-        qrActive = true;
+        video.srcObject = qrStream; qrActive = true;
         const hasDetector = typeof window.BarcodeDetector === 'function';
         const detector = hasDetector ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
         if (statusEl) statusEl.textContent = hasDetector ? 'Skanowanie aktywne...' : 'Podgląd kamery aktywny (wpisz kod ręcznie, jeśli nie czyta).';
-
         let lastCode = '', lastAt = 0;
         const tick = async () => {
           if (!qrActive || !video) return;
@@ -1041,103 +1042,44 @@
               const codes = await detector.detect(video);
               const raw = (codes?.[0]?.rawValue || '').trim();
               const now = Date.now();
-              if (raw && (raw !== lastCode || now - lastAt > 1800)) {
-                lastCode = raw;
-                lastAt = now;
-                processScannedCode(raw);
-              }
+              if (raw && (raw !== lastCode || now - lastAt > 1800)) { lastCode = raw; lastAt = now; processScannedCode(raw); }
             } catch {}
           }
           qrTimer = setTimeout(tick, 350);
         };
         tick();
-      } catch {
-        if (statusEl) statusEl.textContent = 'Brak dostępu do kamery — użyj pola ręcznego.';
-      }
+      } catch { if (statusEl) statusEl.textContent = 'Brak dostępu do kamery — użyj pola ręcznego.'; }
     }
 
     function submitScannerManualCode(e) {
       e.preventDefault();
-      const inp = document.getElementById('qr-manual');
-      const code = (inp?.value || '').trim();
-      if (!code) return;
-      if (inp) inp.value = '';
-      processScannedCode(code);
+      const inp = document.getElementById('qr-manual'); const code = (inp?.value || '').trim(); if (!code) return;
+      if (inp) inp.value = ''; processScannedCode(code);
     }
 
     function processScannedCode(code) {
       const normalized = String(code).trim().toLowerCase();
       const found = db.narzedzia.find(t => (t.kodQr || '').trim().toLowerCase() === normalized);
-      if (!found) {
-        scanSession.unknownCode = code.trim();
-        renderScannerModal();
-        startCameraDetector();
-        return;
-      }
-
+      if (!found) { scanSession.unknownCode = code.trim(); renderScannerModal(); startCameraDetector(); return; }
       scanSession.unknownCode = null;
-      if (found.status === 'Likwidacja') {
-        showToast(`Urządzenie ${found.kodQr} jest już zlikwidowane.`);
-        return;
-      }
-
-      if (scanSession.mode === 'WZ' && !isInWarehouse(found)) {
-        showToast(`Blokada WZ: ${found.kodQr} nie jest na magazynie (${found.aktualnyPracownik}).`);
-        return;
-      }
-      if (scanSession.mode === 'PW' && isInWarehouse(found)) {
-        showToast(`Blokada PW: ${found.kodQr} jest już na magazynie.`);
-        return;
-      }
-
-      if (scanSession.mode === 'LIKWIDACJA') {
-        scanSession.items = [found.id];
-      } else if (!scanSession.items.includes(found.id)) {
-        scanSession.items.push(found.id);
-      }
+      if (found.status === 'Likwidacja') { showToast(`Urządzenie ${found.kodQr} jest już zlikwidowane.`); return; }
+      if (scanSession.mode === 'WZ' && !isInWarehouse(found)) { showToast(`Blokada WZ: ${found.kodQr} nie jest na magazynie.`); return; }
+      if (scanSession.mode === 'PW' && isInWarehouse(found)) { showToast(`Blokada PW: ${found.kodQr} jest już na magazynie.`); return; }
+      if (scanSession.mode === 'LIKWIDACJA') scanSession.items = [found.id];
+      else if (!scanSession.items.includes(found.id)) scanSession.items.push(found.id);
       showToast(`Dodano: ${found.kodQr}`);
-      renderScannerModal();
-      startCameraDetector();
+      renderScannerModal(); startCameraDetector();
     }
 
-    function skipUnknownQr() {
-      scanSession.unknownCode = null;
-      renderScannerModal();
-      startCameraDetector();
-    }
-
-    function addUnknownQrToStock() {
-      const code = scanSession.unknownCode || '';
-      scanSession.unknownCode = null;
-      scanSession.returnToScanAfterAdd = true;
-      stopScanner();
-      openNewToolForm(code);
-    }
-
-    function removeScannedTool(id) {
-      scanSession.items = scanSession.items.filter(x => x !== id);
-      renderScannerModal();
-      startCameraDetector();
-    }
-
-    function clearScanSession() {
-      scanSession.items = [];
-      scanSession.unknownCode = null;
-      renderScannerModal();
-      startCameraDetector();
-    }
-
+    function skipUnknownQr() { scanSession.unknownCode = null; renderScannerModal(); startCameraDetector(); }
+    function addUnknownQrToStock() { const code = scanSession.unknownCode || ''; scanSession.unknownCode = null; scanSession.returnToScanAfterAdd = true; stopScanner(); openNewToolForm(code); }
+    function removeScannedTool(id) { scanSession.items = scanSession.items.filter(x => x !== id); renderScannerModal(); startCameraDetector(); }
+    function clearScanSession() { scanSession.items = []; scanSession.unknownCode = null; renderScannerModal(); startCameraDetector(); }
     function confirmScanSession() {
-      const ids = scanSession.items.slice();
-      if (!ids.length) return;
-      stopScanner();
-      if (scanSession.mode === 'WZ') {
-        openBatchIssueModal(ids);
-      } else if (scanSession.mode === 'PW') {
-        openBatchReturnModal(ids);
-      } else {
-        openLiquidationModal(ids[0]);
-      }
+      const ids = scanSession.items.slice(); if (!ids.length) return; stopScanner();
+      if (scanSession.mode === 'WZ') openBatchIssueModal(ids);
+      else if (scanSession.mode === 'PW') openBatchReturnModal(ids);
+      else openLiquidationModal(ids[0]);
     }
 
     function openToolDetail(id) {
@@ -1159,10 +1101,24 @@
               <div><span style="color:var(--secondary)">Nr seryjny:</span> <strong>${esc(tool.nrSeryjny || '—')}</strong></div>
               <div><span style="color:var(--secondary)">Data zakupu:</span> <strong>${esc(tool.dataZakupu ? formatDateDot(tool.dataZakupu) : '—')}</strong></div>
               <div><span style="color:var(--secondary)">Nr faktury:</span> <strong>${esc(tool.nrFaktury || '—')}</strong></div>
+              <div class="col-span-2"><span style="color:var(--secondary)">Przypisanie:</span> <strong>${esc(getToolLocationLabel(tool))}</strong></div>
             </div>
             ${isRepairStatus ? `<div class="p-3 rounded-lg text-xs font-medium" style="background:var(--warning-bg);color:var(--warning-ink)">⚠️ Sprzęt ma status <strong>${esc(tool.status)}</strong>.</div>` : ''}
             <div class="panel p-3.5 space-y-3">
               <label class="text-sm font-semibold block">Ruch magazynowy</label>
+              ${inWarehouse ? `
+                <div>
+                  <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Typ wydania</label>
+                  <select id="dt-wz-target" class="input-field" onchange="toggleWzTargetFields('dt-wz-target','dt-wz-site-box')">
+                    <option value="stan">Na stan pracownika</option>
+                    <option value="budowa">Na budowę (odpowiedzialność pracownika)</option>
+                  </select>
+                </div>
+                <div id="dt-wz-site-box" class="hidden">
+                  <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Nazwa budowy *</label>
+                  <input id="dt-wz-site-name" class="input-field" placeholder="np. Budowa Łódź — ul. Piotrkowska 12" />
+                </div>
+              ` : ''}
               <select id="dt-emp" class="input-field" ${inWarehouse ? '' : 'disabled'}>${empOptions || '<option value="">Brak</option>'}</select>
               ${inWarehouse ? `<div><input id="dt-wz-return" type="date" class="input-field" /><label class="flex items-center gap-1.5 text-xs mt-1.5"><input id="dt-wz-indef" type="checkbox" onchange="toggleWzIndefinite('dt-wz-indef','dt-wz-return')" /> Nieokreślony / "-"</label></div>` : ''}
               <div class="grid grid-cols-2 gap-2">
@@ -1219,23 +1175,38 @@
       const tool = db.narzedzia.find(t => t.id === id); if (!tool || !isInWarehouse(tool)) return;
       if (REPAIR_WARN_STATUSES.includes(tool.status) && !confirm(`⚠️ Sprzęt ma status "${tool.status}". Wydać?`)) return;
       const emp = document.getElementById('dt-emp')?.value; if (!emp || emp === 'Magazyn') return;
+      const issueTarget = document.getElementById('dt-wz-target')?.value || 'stan';
+      const siteName = (document.getElementById('dt-wz-site-name')?.value || '').trim();
+      if (issueTarget === 'budowa' && !siteName) { showToast('Wpisz nazwę budowy.'); return; }
       const returnDate = document.getElementById('dt-wz-indef')?.checked ? '-' : (document.getElementById('dt-wz-return')?.value || '-');
       const date = todayISO();
       const alloc = allocateDocNumber('WZ', tool.firma || DEFAULT_FIRMA, date);
-      const doc = registerDocument({ type: 'WZ', firma: tool.firma || DEFAULT_FIRMA, number: alloc.number, seqBucket: alloc.seqBucket, seqLp: alloc.seqLp, date, returnDate, issuer: '', party: emp, items: [{ ...tool }], accessories: {} });
-      tool.aktualnyPracownik = emp; saveCache(); render();
-      try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, 'Wydanie', emp, tool.status, `Dokument ${alloc.number}`, date); } catch (err) { console.error(err); }
+      const doc = registerDocument({
+        type: 'WZ', issueTarget, siteName: issueTarget === 'budowa' ? siteName : null,
+        firma: tool.firma || DEFAULT_FIRMA, number: alloc.number, seqBucket: alloc.seqBucket, seqLp: alloc.seqLp,
+        date, returnDate, issuer: '', party: emp, items: [{ ...tool }], accessories: {}
+      });
+      tool.aktualnyPracownik = emp;
+      tool.miejsceBudowy = issueTarget === 'budowa' ? siteName : null;
+      saveCache(); render();
+      try {
+        if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool));
+        const note = issueTarget === 'budowa' ? `Budowa: ${siteName} (odpowiedzialny: ${emp}) · WZ ${alloc.number}` : `Stan pracownika · WZ ${alloc.number}`;
+        await logEvent(tool.kodQr, 'Wydanie', emp, tool.status, note, date);
+      } catch (err) { console.error(err); }
       openDocumentsModal([doc], `Protokół wydania (${alloc.number})`);
     }
 
     async function actionReturnTool(id) {
       const tool = db.narzedzia.find(t => t.id === id); if (!tool || isInWarehouse(tool)) return;
       const prevOwner = tool.aktualnyPracownik;
+      const siteInfo = tool.miejsceBudowy ? ` (budowa: ${tool.miejsceBudowy})` : '';
       const date = todayISO();
       const alloc = allocateDocNumber('PW', tool.firma || DEFAULT_FIRMA, date);
       const doc = registerDocument({ type: 'PW', firma: tool.firma || DEFAULT_FIRMA, number: alloc.number, seqBucket: alloc.seqBucket, seqLp: alloc.seqLp, date, receiver: '', party: prevOwner, items: [{ ...tool, statusDoc: tool.status }], accessories: {} });
-      tool.aktualnyPracownik = 'Magazyn'; saveCache(); render();
-      try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, 'Zwrot', prevOwner, tool.status, `PW ${alloc.number}`, date); } catch (err) { console.error(err); }
+      tool.aktualnyPracownik = 'Magazyn'; tool.miejsceBudowy = null;
+      saveCache(); render();
+      try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, 'Zwrot', prevOwner, tool.status, `PW ${alloc.number}${siteInfo}`, date); } catch (err) { console.error(err); }
       openDocumentsModal([doc], `Protokół przyjęcia (${alloc.number})`);
     }
 
@@ -1251,7 +1222,8 @@
         const powod = document.getElementById('dt-powod').value;
         const dataLik = document.getElementById('dt-data-lik').value || date;
         const uwagi = document.getElementById('dt-uwagi-lik').value.trim();
-        tool.status = 'Likwidacja'; tool.powodLikwidacji = powod; tool.dataLikwidacji = dataLik; tool.uwagiLikwidacja = uwagi || null; tool.aktualnyPracownik = 'Magazyn';
+        tool.status = 'Likwidacja'; tool.powodLikwidacji = powod; tool.dataLikwidacji = dataLik; tool.uwagiLikwidacja = uwagi || null;
+        tool.aktualnyPracownik = 'Magazyn'; tool.miejsceBudowy = null;
         saveCache(); render();
         try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, 'Likwidacja', 'Magazyn', status, uwagi || powod, dataLik); } catch (err) { console.error(err); }
         openSingleLiquidationProtocol(tool.id);
@@ -1264,7 +1236,7 @@
         const notes = (document.getElementById('dt-service-notes')?.value || '').trim();
         const alloc = allocateDocNumber('WZ_SERWIS', tool.firma || DEFAULT_FIRMA, date);
         const doc = registerDocument({ type: 'WZ_SERWIS', trybSerwisu: status, firma: tool.firma || DEFAULT_FIRMA, number: alloc.number, seqBucket: alloc.seqBucket, seqLp: alloc.seqLp, date, returnDate, issuer: '', party: serviceName || 'Serwis zewnętrzny', uwagi: notes, items: [{ ...tool, status }], accessories: {} });
-        tool.status = status; tool.aktualnyPracownik = serviceName ? `Serwis: ${serviceName}` : 'Serwis';
+        tool.status = status; tool.aktualnyPracownik = serviceName ? `Serwis: ${serviceName}` : 'Serwis'; tool.miejsceBudowy = null;
         saveCache(); render();
         try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, 'Wydanie', tool.aktualnyPracownik, status, `WZ serwisowe ${alloc.number}`, date); } catch (err) { console.error(err); }
         openDocumentsModal([doc], `WZ serwisowe (${alloc.number})`);
@@ -1276,14 +1248,7 @@
       showToast('Zapisano status');
     }
 
-    function toggleInlineNewType() {
-      const box = document.getElementById('nt-new-type-box');
-      if (!box) return;
-      box.classList.toggle('hidden');
-      if (!box.classList.contains('hidden')) {
-        document.getElementById('nt-new-type-input')?.focus();
-      }
-    }
+    function toggleInlineNewType() { const box = document.getElementById('nt-new-type-box'); if (!box) return; box.classList.toggle('hidden'); if (!box.classList.contains('hidden')) document.getElementById('nt-new-type-input')?.focus(); }
 
     async function addInlineTypeInToolForm() {
       const input = document.getElementById('nt-new-type-input');
@@ -1291,30 +1256,20 @@
       const box = document.getElementById('nt-new-type-box');
       const name = (input?.value || '').trim();
       if (!name) { showToast('Wpisz nazwę nowego rodzaju.'); return; }
-
       const existing = db.rodzaje_narzedzi.find(r => r.nazwaRodzaju.toLowerCase() === name.toLowerCase());
       let chosenName = name;
       if (!existing) {
         const row = { id: uid('r'), nazwaRodzaju: name };
-        db.rodzaje_narzedzi.push(row);
-        saveCache();
+        db.rodzaje_narzedzi.push(row); saveCache();
         try { if (isSupabaseConfigured()) await sbUpsert('rodzaje_narzedzi', toSnakeRodzaj(row)); } catch (err) { console.error(err); }
-      } else {
-        chosenName = existing.nazwaRodzaju;
-      }
-
+      } else chosenName = existing.nazwaRodzaju;
       if (select) {
-        const hasOpt = [...select.options].some(o => o.value === chosenName);
-        if (!hasOpt) {
-          const opt = document.createElement('option');
-          opt.value = chosenName;
-          opt.textContent = chosenName;
-          select.appendChild(opt);
+        if (![...select.options].some(o => o.value === chosenName)) {
+          const opt = document.createElement('option'); opt.value = chosenName; opt.textContent = chosenName; select.appendChild(opt);
         }
         select.value = chosenName;
       }
-      if (input) input.value = '';
-      box?.classList.add('hidden');
+      if (input) input.value = ''; box?.classList.add('hidden');
       showToast(`Dodano rodzaj: ${chosenName}`);
     }
 
@@ -1327,81 +1282,42 @@
       document.getElementById('modal-root').innerHTML = `
         <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
           <form class="drawer-panel space-y-4" onsubmit="submitNewTool(event)">
-            <div class="flex items-center justify-between">
-              <h2 class="text-lg font-bold">Nowe narzędzie</h2>
-              <button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
-            </div>
-
+            <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Nowe narzędzie</h2><button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button></div>
             <div class="panel p-3.5 space-y-3">
               <p class="text-xs font-bold uppercase tracking-wide" style="color:var(--secondary)">Identyfikacja</p>
-              <div>
-                <label class="text-xs font-semibold block mb-1">Firma *</label>
-                <select id="nt-firma" class="input-field">${firmaOpts}</select>
-              </div>
+              <div><label class="text-xs font-semibold block mb-1">Firma *</label><select id="nt-firma" class="input-field">${firmaOpts}</select></div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div>
-                  <label class="text-xs font-semibold block mb-1">Kod QR *</label>
-                  <input id="nt-qr" class="input-field" value="${esc(prefilledKod)}" placeholder="np. NRZ-001" required />
-                </div>
-                <div>
-                  <label class="text-xs font-semibold block mb-1">Nr wewnętrzny</label>
-                  <input id="nt-nr-wew" class="input-field" placeholder="np. INV-2026-01" />
-                </div>
+                <div><label class="text-xs font-semibold block mb-1">Kod QR *</label><input id="nt-qr" class="input-field" value="${esc(prefilledKod)}" placeholder="np. NRZ-001" required /></div>
+                <div><label class="text-xs font-semibold block mb-1">Nr wewnętrzny</label><input id="nt-nr-wew" class="input-field" placeholder="np. INV-2026-01" /></div>
               </div>
               <div>
                 <div class="flex items-center justify-between gap-2 mb-1">
                   <label class="text-xs font-semibold">Rodzaj *</label>
                   <button type="button" class="text-xs font-semibold" style="color:var(--accent-ink)" onclick="toggleInlineNewType()">＋ Nowy rodzaj</button>
                 </div>
-                <select id="nt-rodzaj" class="input-field" required>
-                  ${rodzajeOpts || '<option value="">Brak — dodaj nowy rodzaj</option>'}
-                </select>
+                <select id="nt-rodzaj" class="input-field" required>${rodzajeOpts || '<option value="">Brak — dodaj nowy rodzaj</option>'}</select>
                 <div id="nt-new-type-box" class="hidden mt-2 flex gap-2">
                   <input id="nt-new-type-input" class="input-field" placeholder="np. Młotowiertarka" />
                   <button type="button" class="btn btn-secondary shrink-0" onclick="addInlineTypeInToolForm()">Dodaj</button>
                 </div>
               </div>
-              <div>
-                <label class="text-xs font-semibold block mb-1">Numer seryjny</label>
-                <input id="nt-sn" class="input-field" placeholder="np. SN-12345" />
-              </div>
+              <div><label class="text-xs font-semibold block mb-1">Numer seryjny</label><input id="nt-sn" class="input-field" placeholder="np. SN-12345" /></div>
             </div>
-
             <div class="panel p-3.5 space-y-3">
               <p class="text-xs font-bold uppercase tracking-wide" style="color:var(--secondary)">Zakup i ewidencja</p>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div>
-                  <label class="text-xs font-semibold block mb-1">Data zakupu</label>
-                  <input id="nt-data-zakupu" type="date" class="input-field" />
-                </div>
-                <div>
-                  <label class="text-xs font-semibold block mb-1">Nr faktury</label>
-                  <input id="nt-faktura" class="input-field" placeholder="np. FV 12/2026" />
-                </div>
+                <div><label class="text-xs font-semibold block mb-1">Data zakupu</label><input id="nt-data-zakupu" type="date" class="input-field" /></div>
+                <div><label class="text-xs font-semibold block mb-1">Nr faktury</label><input id="nt-faktura" class="input-field" placeholder="np. FV 12/2026" /></div>
               </div>
             </div>
-
             <div class="panel p-3.5 space-y-3">
               <p class="text-xs font-bold uppercase tracking-wide" style="color:var(--secondary)">Status i przypisanie</p>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div>
-                  <label class="text-xs font-semibold block mb-1">Status narzędzia *</label>
-                  <select id="nt-status" class="input-field" required>${statusOpts}</select>
-                </div>
-                <div>
-                  <label class="text-xs font-semibold block mb-1">Pracownik / miejsce</label>
-                  <select id="nt-prac" class="input-field">
-                    <option value="Magazyn">Magazyn</option>
-                    ${pracOpts}
-                  </select>
-                </div>
+                <div><label class="text-xs font-semibold block mb-1">Status narzędzia *</label><select id="nt-status" class="input-field" required>${statusOpts}</select></div>
+                <div><label class="text-xs font-semibold block mb-1">Pracownik / miejsce</label><select id="nt-prac" class="input-field"><option value="Magazyn">Magazyn</option>${pracOpts}</select></div>
               </div>
             </div>
-
-            <div class="grid grid-cols-2 gap-2 pt-2">
-              <button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button>
-              <button type="submit" class="btn btn-primary">Zapisz</button>
-            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Zapisz</button></div>
           </form>
         </div>
       `;
@@ -1410,40 +1326,25 @@
     async function submitNewTool(e) {
       e.preventDefault();
       const rodzajNazwa = (document.getElementById('nt-rodzaj')?.value || '').trim();
-      if (!rodzajNazwa) {
-        showToast('Wybierz lub dodaj rodzaj narzędzia.');
-        return;
-      }
-
-      const status = document.getElementById('nt-status')?.value || 'Sprawny';
+      if (!rodzajNazwa) { showToast('Wybierz lub dodaj rodzaj narzędzia.'); return; }
       const item = {
-        id: uid('n'),
-        kodQr: document.getElementById('nt-qr').value.trim(),
+        id: uid('n'), kodQr: document.getElementById('nt-qr').value.trim(),
         nrWewnetrzny: (document.getElementById('nt-nr-wew')?.value || '').trim() || null,
         nrSeryjny: (document.getElementById('nt-sn')?.value || '').trim() || null,
-        rodzajNazwa,
-        firma: document.getElementById('nt-firma').value,
+        rodzajNazwa, firma: document.getElementById('nt-firma').value,
         dataZakupu: document.getElementById('nt-data-zakupu')?.value || null,
         nrFaktury: (document.getElementById('nt-faktura')?.value || '').trim() || null,
         aktualnyPracownik: document.getElementById('nt-prac').value,
-        status,
-        powodLikwidacji: null,
-        dataLikwidacji: null,
-        uwagiLikwidacja: null
+        miejsceBudowy: null,
+        status: document.getElementById('nt-status')?.value || 'Sprawny',
+        powodLikwidacji: null, dataLikwidacji: null, uwagiLikwidacja: null
       };
-
-      db.narzedzia.push(item);
-      saveCache();
-      const shouldReturnToScan = scanSession.returnToScanAfterAdd;
-      scanSession.returnToScanAfterAdd = false;
-      closeModal();
-      render();
+      db.narzedzia.push(item); saveCache();
+      const shouldReturnToScan = scanSession.returnToScanAfterAdd; scanSession.returnToScanAfterAdd = false;
+      closeModal(); render();
       try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(item)); } catch (err) { console.error(err); }
       showToast('Dodano narzędzie');
-      if (shouldReturnToScan) {
-        openQrScanner(scanSession.mode, true);
-        processScannedCode(item.kodQr);
-      }
+      if (shouldReturnToScan) { openQrScanner(scanSession.mode, true); processScannedCode(item.kodQr); }
     }
 
     function openNewTypeForm() { document.getElementById('modal-root').innerHTML = `<div class="drawer-backdrop" onclick="if(event.target===this) closeModal()"><form class="drawer-panel space-y-4" onsubmit="submitNewType(event)"><h2 class="text-lg font-bold">Nowy rodzaj</h2><input id="type-name" class="input-field" required /><button type="submit" class="btn btn-primary w-full">Zapisz</button></form></div>`; }
@@ -1453,10 +1354,10 @@
       db.rodzaje_narzedzi.push(row); saveCache(); closeModal(); render();
       try { if (isSupabaseConfigured()) await sbUpsert('rodzaje_narzedzi', toSnakeRodzaj(row)); } catch (err) { console.error(err); }
     }
-    function openNewEmployeeForm() { document.getElementById('modal-root').innerHTML = `<div class="drawer-backdrop" onclick="if(event.target===this) closeModal()"><form class="drawer-panel space-y-4" onsubmit="submitNewEmployee(event)"><h2 class="text-lg font-bold">Nowy pracownik</h2><input id="emp-name" class="input-field" required /><button type="submit" class="btn btn-primary w-full">Zapisz</button></form></div>`; }
+    function openNewEmployeeForm() { document.getElementById('modal-root').innerHTML = `<div class="drawer-backdrop" onclick="if(event.target===this) closeModal()"><form class="drawer-panel space-y-4" onsubmit="submitNewEmployee(event)"><h2 class="text-lg font-bold">Nowy pracownik</h2><input id="emp-name" class="input-field" placeholder="Imię i nazwisko" required /><input id="emp-role" class="input-field" placeholder="Stanowisko (opcjonalnie)" /><button type="submit" class="btn btn-primary w-full">Zapisz</button></form></div>`; }
     async function submitNewEmployee(e) {
       e.preventDefault();
-      const row = { id: uid('p'), imieNazwisko: document.getElementById('emp-name').value.trim() };
+      const row = { id: uid('p'), imieNazwisko: document.getElementById('emp-name').value.trim(), stanowisko: (document.getElementById('emp-role')?.value || '').trim() || null };
       db.pracownicy.push(row); saveCache(); closeModal(); render();
       try { if (isSupabaseConfigured()) await sbUpsert('pracownicy', toSnakePracownik(row)); } catch (err) { console.error(err); }
     }
@@ -1467,54 +1368,28 @@
         ? 'Czy na pewno chcesz wyzerować WSZYSTKO — narzędzia, pracowników, rodzaje, historię, dokumenty, numerację ORAZ rekordy w bazie Supabase?\n\nTej operacji nie można cofnąć.'
         : 'Czy na pewno chcesz wyzerować narzędzia, pracowników, rodzaje, historię, dokumenty oraz numerację?\n\nTej operacji nie można cofnąć.';
       if (!confirm(msg)) return;
-
       let supabaseError = '';
       if (isSupabaseConfigured()) {
         syncStatus = 'syncing'; lastSupabaseError = ''; render();
         try {
-          await sbDeleteAll('historia');
-          await sbDeleteAll('narzedzia');
-          await sbDeleteAll('pracownicy');
-          await sbDeleteAll('rodzaje_narzedzi');
+          await sbDeleteAll('historia'); await sbDeleteAll('narzedzia'); await sbDeleteAll('pracownicy'); await sbDeleteAll('rodzaje_narzedzi');
           syncStatus = 'synced';
-        } catch (err) {
-          console.error(err);
-          supabaseError = err.message;
-          syncStatus = 'error';
-          lastSupabaseError = err.message;
-        }
+        } catch (err) { console.error(err); supabaseError = err.message; syncStatus = 'error'; lastSupabaseError = err.message; }
       }
-
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(DOCS_STORE_KEY);
-      localStorage.removeItem(DOC_SEQ_KEY);
-
-      db = defaultData();
-      docsRegistry = [];
-      state.selectedIds = [];
-      state.batchMode = false;
-      state.search = '';
-
-      saveCache();
-      saveDocsStore(docsRegistry);
-
-      if (supabaseError) {
-        showToast('Wyzerowano lokalnie, ale Supabase zwrócił błąd: ' + supabaseError);
-      } else if (isSupabaseConfigured()) {
-        showToast('Wyzerowano dane lokalne, dokumenty, numerację oraz bazę Supabase.');
-      } else {
-        showToast('Wyzerowano dane lokalne, dokumenty i numerację.');
-      }
+      localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(DOCS_STORE_KEY); localStorage.removeItem(DOC_SEQ_KEY);
+      db = defaultData(); docsRegistry = []; state.selectedIds = []; state.batchMode = false; state.search = ''; state.selectedEmployee = null;
+      saveCache(); saveDocsStore(docsRegistry);
+      showToast(supabaseError ? 'Wyzerowano lokalnie, ale Supabase zwrócił błąd: ' + supabaseError : 'Wyzerowano całość.');
       render();
     }
 
-    function filterToolsBySearch(tools) { const q = state.search.trim().toLowerCase(); if (!q) return tools; return tools.filter(t => [t.kodQr, t.rodzajNazwa, t.firma, t.aktualnyPracownik, t.nrSeryjny, t.nrFaktury, t.nrWewnetrzny].some(v => (v || '').toLowerCase().includes(q))); }
+    function filterToolsBySearch(tools) { const q = state.search.trim().toLowerCase(); if (!q) return tools; return tools.filter(t => [t.kodQr, t.rodzajNazwa, t.firma, t.aktualnyPracownik, t.miejsceBudowy, t.nrSeryjny, t.nrFaktury, t.nrWewnetrzny].some(v => (v || '').toLowerCase().includes(q))); }
     function buildGroupsHtml(tools, emptyTitle, emptyDesc) {
       const filtered = filterToolsBySearch(tools), map = new Map();
-      for (const t of filtered) { const k = t.aktualnyPracownik || 'Magazyn'; if (!map.has(k)) map.set(k, []); map.get(k).push(t); }
+      for (const t of filtered) { const k = getToolLocationLabel(t); if (!map.has(k)) map.set(k, []); map.get(k).push(t); }
       const groups = [...map.entries()].sort(([a], [b]) => a === 'Magazyn' ? -1 : b === 'Magazyn' ? 1 : a.localeCompare(b, 'pl'));
       if (!groups.length) return `<div class="panel py-12 px-6 text-center"><p class="font-semibold text-sm">${esc(emptyTitle)}</p><p class="text-sm mt-1" style="color:var(--secondary)">${esc(emptyDesc)}</p></div>`;
-      return groups.map(([owner, items]) => `<section class="space-y-2"><h2 class="text-sm font-semibold" style="color:var(--secondary)">${owner === 'Magazyn' ? '📦 ' : '👤 '}${esc(owner)} · ${items.length}</h2><div class="panel divide-y" style="border-color:var(--border)">${items.map(t => `<div class="flex items-center gap-3 px-4 py-3.5">${state.batchMode ? `<input type="checkbox" ${state.selectedIds.includes(t.id) ? 'checked' : ''} onchange="toggleSelectTool('${esc(t.id)}', event)" class="w-4 h-4 accent-[#c2410c]" />` : ''}<button type="button" onclick="${state.batchMode ? `toggleSelectTool('${esc(t.id)}')` : `openToolDetail('${esc(t.id)}')`}" class="flex-1 flex items-center justify-between gap-3 text-left"><div class="min-w-0"><p class="font-semibold text-sm truncate">${esc(t.rodzajNazwa)}</p><p class="text-xs" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · ${esc(t.kodQr)}${t.nrSeryjny ? ' · SN: ' + esc(t.nrSeryjny) : ''}</p></div><span class="badge ${statusBadgeClass(t.status)}">${esc(t.status)}</span></button></div>`).join('')}</div></section>`).join('');
+      return groups.map(([owner, items]) => `<section class="space-y-2"><h2 class="text-sm font-semibold" style="color:var(--secondary)">${owner === 'Magazyn' ? '📦 ' : owner.startsWith('Budowa:') ? '🏗️ ' : '👤 '}${esc(owner)} · ${items.length}</h2><div class="panel divide-y" style="border-color:var(--border)">${items.map(t => `<div class="flex items-center gap-3 px-4 py-3.5">${state.batchMode ? `<input type="checkbox" ${state.selectedIds.includes(t.id) ? 'checked' : ''} onchange="toggleSelectTool('${esc(t.id)}', event)" class="w-4 h-4 accent-[#c2410c]" />` : ''}<button type="button" onclick="${state.batchMode ? `toggleSelectTool('${esc(t.id)}')` : `openToolDetail('${esc(t.id)}')`}" class="flex-1 flex items-center justify-between gap-3 text-left"><div class="min-w-0"><p class="font-semibold text-sm truncate">${esc(t.rodzajNazwa)}</p><p class="text-xs" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · ${esc(t.kodQr)}${t.nrSeryjny ? ' · SN: ' + esc(t.nrSeryjny) : ''}</p></div><span class="badge ${statusBadgeClass(t.status)}">${esc(t.status)}</span></button></div>`).join('')}</div></section>`).join('');
     }
     function renderToolGroups(tools, emptyTitle, emptyDesc) { return `<div class="space-y-4"><input type="search" class="input-field !py-3 !text-base" placeholder="Szukaj..." value="${esc(state.search)}" oninput="state.search=this.value; renderListOnly()" /><div id="groups-container" class="space-y-5">${buildGroupsHtml(tools, emptyTitle, emptyDesc)}</div></div>`; }
     function renderListOnly() {
@@ -1525,14 +1400,122 @@
       container.innerHTML = buildGroupsHtml(tools, 'Brak', '');
     }
 
+    function renderEmployeeDetail(empName) {
+      const empObj = db.pracownicy.find(p => p.imieNazwisko === empName);
+      const onStock = db.narzedzia.filter(t => t.aktualnyPracownik === empName && !t.miejsceBudowy && t.status !== 'Likwidacja');
+      const onSites = db.narzedzia.filter(t => t.aktualnyPracownik === empName && Boolean(t.miejsceBudowy) && t.status !== 'Likwidacja');
+
+      const siteGroups = new Map();
+      for (const t of onSites) {
+        const s = t.miejsceBudowy || 'Budowa';
+        if (!siteGroups.has(s)) siteGroups.set(s, []);
+        siteGroups.get(s).push(t);
+      }
+
+      const currentCodes = new Set([...onStock, ...onSites].map(t => t.kodQr));
+      const historyCodes = [...new Set(
+        db.historia
+          .filter(h => h.pracownik === empName && !currentCodes.has(h.kodQr))
+          .map(h => h.kodQr)
+      )];
+
+      return `
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <button class="btn btn-secondary !py-1.5 !px-3 !text-xs" onclick="state.selectedEmployee=null; render()">← Lista</button>
+            <div class="min-w-0">
+              <h1 class="text-xl font-bold truncate">${esc(empName)}</h1>
+              ${empObj?.stanowisko ? `<p class="text-xs" style="color:var(--secondary)">${esc(empObj.stanowisko)}</p>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="panel p-3 text-center"><p class="text-lg font-bold">${onStock.length}</p><p class="text-xs" style="color:var(--secondary)">Na stanie</p></div>
+          <div class="panel p-3 text-center"><p class="text-lg font-bold">${onSites.length}</p><p class="text-xs" style="color:var(--secondary)">Pod budowami</p></div>
+          <div class="panel p-3 text-center"><p class="text-lg font-bold">${historyCodes.length}</p><p class="text-xs" style="color:var(--secondary)">Historia</p></div>
+        </div>
+
+        <section class="space-y-2">
+          <h2 class="text-sm font-bold">🧰 Skrzynka narzędziowa — na stanie (${onStock.length})</h2>
+          ${onStock.length ? `
+            <div class="panel divide-y">
+              ${onStock.map(t => {
+                const dt = getLastIssueDateForTool(t.kodQr, empName);
+                return `
+                  <button type="button" onclick="openToolDetail('${esc(t.id)}')" class="w-full px-4 py-3 flex items-center justify-between gap-3 text-left">
+                    <div class="min-w-0">
+                      <p class="font-semibold text-sm truncate">${esc(t.rodzajNazwa)} · ${esc(t.kodQr)}</p>
+                      <p class="text-xs" style="color:var(--secondary)">Przyjęto na stan: <strong>${esc(dt ? formatDateDot(dt) : '—')}</strong> · ${esc(t.firma || DEFAULT_FIRMA)}</p>
+                    </div>
+                    <span class="badge ${statusBadgeClass(t.status)}">${esc(t.status)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          ` : `<div class="panel p-4 text-xs" style="color:var(--secondary)">Brak narzędzi na stanie tego pracownika.</div>`}
+        </section>
+
+        <section class="space-y-2">
+          <h2 class="text-sm font-bold">🏗️ Odpowiedzialność za budowy (${onSites.length})</h2>
+          ${siteGroups.size ? [...siteGroups.entries()].map(([site, items]) => `
+            <div class="panel overflow-hidden">
+              <div class="px-4 py-2.5 text-xs font-bold flex items-center justify-between" style="background:var(--inset)">
+                <span>🏗️ ${esc(site)}</span>
+                <span>Odpowiedzialny: ${esc(empName)} · ${items.length}</span>
+              </div>
+              <div class="divide-y">
+                ${items.map(t => {
+                  const dt = getLastIssueDateForTool(t.kodQr, empName);
+                  return `
+                    <button type="button" onclick="openToolDetail('${esc(t.id)}')" class="w-full px-4 py-3 flex items-center justify-between gap-3 text-left">
+                      <div class="min-w-0">
+                        <p class="font-semibold text-sm truncate">${esc(t.rodzajNazwa)} · ${esc(t.kodQr)}</p>
+                        <p class="text-xs" style="color:var(--secondary)">Wydano na budowę: <strong>${esc(dt ? formatDateDot(dt) : '—')}</strong> · ${esc(t.firma || DEFAULT_FIRMA)}</p>
+                      </div>
+                      <span class="badge ${statusBadgeClass(t.status)}">${esc(t.status)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `).join('') : `<div class="panel p-4 text-xs" style="color:var(--secondary)">Brak narzędzi przypisanych pod budowę.</div>`}
+        </section>
+
+        <section class="space-y-2">
+          <h2 class="text-sm font-bold">📜 Historia posiadania (${historyCodes.length})</h2>
+          ${historyCodes.length ? `
+            <div class="panel divide-y">
+              ${historyCodes.map(code => {
+                const tool = db.narzedzia.find(t => t.kodQr === code);
+                const empEvents = db.historia.filter(h => h.kodQr === code && h.pracownik === empName);
+                const lastEv = empEvents[empEvents.length - 1];
+                const lastDate = lastEv?.dataZdania || lastEv?.dataWydania || '';
+                return `
+                  <div class="px-4 py-3 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="font-semibold text-sm truncate">${esc(tool?.rodzajNazwa || 'Narzędzie')} · ${esc(code)}</p>
+                      <p class="text-xs" style="color:var(--secondary)">${esc(lastEv?.uwagi || lastEv?.typZdarzenia || '')} ${lastDate ? '· ' + esc(formatDateDot(lastDate)) : ''}</p>
+                    </div>
+                    <span class="badge badge-neutral">Było na stanie</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `<div class="panel p-4 text-xs" style="color:var(--secondary)">Brak wcześniejszych narzędzi w historii.</div>`}
+        </section>
+      `;
+    }
+
     const NAV_ITEMS = [
       { id: 'narzedzia', label: 'Narzędzia', icon: '🔧' },
       { id: 'magazyn', label: 'Magazyn', icon: '📦' },
       { id: 'serwis', label: 'Serwis', icon: '🛠️' },
+      { id: 'pracownicy', label: 'Pracownicy', icon: '👷' },
       { id: 'dokumenty', label: 'Dokumenty', icon: '📄' },
       { id: 'ustawienia', label: 'Ustawienia', icon: '⚙️' }
     ];
-    function switchTab(tab) { state.tab = tab; state.search = ''; state.batchMode = false; state.selectedIds = []; render(); window.scrollTo({ top: 0 }); }
+    function switchTab(tab) { state.tab = tab; state.search = ''; state.batchMode = false; state.selectedIds = []; state.selectedEmployee = null; render(); window.scrollTo({ top: 0 }); }
     function renderBatchBar() {
       if (!state.batchMode && !state.selectedIds.length) return '';
       return `<div class="fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 panel px-4 py-2.5 flex items-center gap-2 shadow-xl"><span class="text-xs font-bold">Zaznaczono: ${state.selectedIds.length}</span><button class="btn btn-primary !py-1.5 !px-3 !text-xs" onclick="openBatchIssueModal()">Wydaj (WZ)</button><button class="btn btn-secondary !py-1.5 !px-3 !text-xs" onclick="openBatchReturnModal()">Przyjmij (PW)</button><button class="btn btn-secondary !py-1.5 !px-3 !text-xs" onclick="clearSelection()">Anuluj</button></div>`;
@@ -1548,6 +1531,34 @@
         bodyHtml = `<h1 class="text-2xl font-bold">Magazyn</h1>${renderToolGroups(db.narzedzia.filter(t => isInWarehouse(t) && t.status === 'Sprawny'), 'Brak sprawnych narzędzi', '')}`;
       } else if (state.tab === 'serwis') {
         bodyHtml = `<h1 class="text-2xl font-bold">Serwis</h1>${renderToolGroups(db.narzedzia.filter(t => SERWIS_STATUSES.includes(t.status)), 'Brak narzędzi w serwisie', '')}`;
+      } else if (state.tab === 'pracownicy') {
+        if (state.selectedEmployee) {
+          bodyHtml = renderEmployeeDetail(state.selectedEmployee);
+        } else {
+          const emps = db.pracownicy.filter(p => p.imieNazwisko !== 'Magazyn');
+          bodyHtml = `
+            <div class="flex items-center justify-between">
+              <h1 class="text-2xl font-bold">Pracownicy</h1>
+              <button class="btn btn-primary !py-2 !px-3.5 !text-xs" onclick="openNewEmployeeForm()">＋ Pracownik</button>
+            </div>
+            <div class="panel divide-y">
+              ${emps.length ? emps.map(p => {
+                const name = p.imieNazwisko;
+                const stockCount = db.narzedzia.filter(t => t.aktualnyPracownik === name && !t.miejsceBudowy && t.status !== 'Likwidacja').length;
+                const siteCount = db.narzedzia.filter(t => t.aktualnyPracownik === name && Boolean(t.miejsceBudowy) && t.status !== 'Likwidacja').length;
+                return `
+                  <button type="button" onclick="state.selectedEmployee='${esc(name)}'; render()" class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left">
+                    <div class="min-w-0">
+                      <p class="font-semibold text-sm truncate">${esc(name)}</p>
+                      <p class="text-xs" style="color:var(--secondary)">${p.stanowisko ? esc(p.stanowisko) + ' · ' : ''}Na stanie: ${stockCount} · Budowy: ${siteCount}</p>
+                    </div>
+                    <span class="badge badge-neutral">Skrzynka →</span>
+                  </button>
+                `;
+              }).join('') : '<div class="p-8 text-center text-sm" style="color:var(--secondary)">Brak pracowników. Dodaj pierwszego w prawym górnym rogu.</div>'}
+            </div>
+          `;
+        }
       } else if (state.tab === 'dokumenty') {
         const seqStore = loadSeqStore();
         const freeEntries = Object.entries(seqStore.freeNumbers || {}).filter(([, arr]) => Array.isArray(arr) && arr.length);
@@ -1559,7 +1570,7 @@
               <div class="px-4 py-3 flex items-center justify-between gap-3">
                 <div class="min-w-0">
                   <p class="text-sm font-bold">${esc(d.number)} · ${esc(d.firma)}</p>
-                  <p class="text-xs" style="color:var(--secondary)">${esc(d.type)} · ${esc(formatDateDot(d.date))} · ${(d.items || []).map(i => i.kodQr).join(', ')}</p>
+                  <p class="text-xs" style="color:var(--secondary)">${esc(d.type)}${d.issueTarget === 'budowa' ? ' (Budowa: ' + esc(d.siteName || '') + ')' : ''} · ${esc(formatDateDot(d.date))} · ${(d.items || []).map(i => i.kodQr).join(', ')}</p>
                 </div>
                 <div class="flex items-center gap-2">
                   <span class="badge ${d.status === 'cofniety' ? 'badge-error' : 'badge-success'}">${d.status === 'cofniety' ? 'Cofnięty' : 'Aktywny'}</span>
@@ -1609,7 +1620,7 @@
         <nav class="hidden md:flex sticky top-0 z-40 items-center justify-between px-6 h-16 border-b" style="background:var(--bg);border-color:var(--border)"><div class="font-bold">🔧 Narzędzia</div><div class="flex gap-1">${NAV_ITEMS.map(item => `<button onclick="switchTab('${item.id}')" class="px-3.5 py-1.5 rounded-lg text-sm ${state.tab === item.id ? 'font-bold' : ''}" style="${state.tab === item.id ? 'background:var(--surface)' : 'color:var(--secondary)'}">${item.label}</button>`).join('')}</div><div class="w-20"></div></nav>
         <main class="max-w-4xl mx-auto px-4 pt-6 space-y-5">${bodyHtml}</main>
         ${renderBatchBar()}
-        <nav class="md:hidden nav-pill fixed bottom-3 left-1/2 -translate-x-1/2 z-40 rounded-full flex items-center gap-1 p-1 w-[min(420px,calc(100%-16px))]">${NAV_ITEMS.map(item => `<button onclick="switchTab('${item.id}')" class="flex-1 flex flex-col items-center py-1.5 rounded-full text-[10px]" style="${state.tab === item.id ? 'background:rgba(194,65,12,0.12);color:var(--accent-ink);font-weight:700' : 'color:var(--secondary)'}"><span>${item.icon}</span><span>${item.label}</span></button>`).join('')}</nav>
+        <nav class="md:hidden nav-pill fixed bottom-3 left-1/2 -translate-x-1/2 z-40 rounded-full flex items-center gap-1 p-1 w-[min(460px,calc(100%-16px))]">${NAV_ITEMS.map(item => `<button onclick="switchTab('${item.id}')" class="flex-1 flex flex-col items-center py-1.5 rounded-full text-[9px]" style="${state.tab === item.id ? 'background:rgba(194,65,12,0.12);color:var(--accent-ink);font-weight:700' : 'color:var(--secondary)'}"><span>${item.icon}</span><span>${item.label}</span></button>`).join('')}</nav>
       `;
     }
 
