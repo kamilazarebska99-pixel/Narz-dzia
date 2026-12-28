@@ -125,6 +125,7 @@
     .doc-sheet table { width: 100%; border-collapse: collapse; }
     .doc-sheet th, .doc-sheet td { border: 1px solid #374151; padding: 5px 7px; vertical-align: top; }
     .doc-box { border: 1px solid #374151; padding: 8px 10px; margin-bottom: 10px; }
+    .missing-alert { color: #b91c1c; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -154,6 +155,28 @@
       'PDK-INSTALACJE Sp. z o.o.': { nazwa: 'PDK-INSTALACJE Spółka z o.o.', nip: '7272873941', adres: 'ul. Bułata Okudżawy 10, 94-401 Łódź' },
       'PDK Sp. z o.o.': { nazwa: 'PDK Spółka z o.o.', nip: '7272903197', adres: 'ul. Bułata Okudżawy 10, 94-401 Łódź' }
     };
+
+    const ACC_LABELS = {
+      walizka: 'Walizka / skrzynia transportowa',
+      ladowarka: 'Ładowarka / akumulator',
+      instrukcja: 'Instrukcja / karta gwarancyjna',
+      osprzet: 'Osprzęt dodatkowy'
+    };
+
+    function emptyAcc() {
+      return { walizka: false, ladowarka: false, instrukcja: false, osprzet: false, custom: '' };
+    }
+
+    function normalizeAcc(acc) {
+      const a = acc || {};
+      return {
+        walizka: Boolean(a.walizka),
+        ladowarka: Boolean(a.ladowarka),
+        instrukcja: Boolean(a.instrukcja),
+        osprzet: Boolean(a.osprzet),
+        custom: String(a.custom || '').trim()
+      };
+    }
 
     function todayISO() { return new Date().toISOString().slice(0, 10); }
     function uid(prefix = 'id') { return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
@@ -264,13 +287,62 @@
             status: tool.status,
             powodLikwidacji: tool.powodLikwidacji,
             dataLikwidacji: tool.dataLikwidacji,
-            uwagiLikwidacja: tool.uwagiLikwidacja
+            uwagiLikwidacja: tool.uwagiLikwidacja,
+            accessories: normalizeAcc(tool.accessories),
+            uwagiTool: tool.uwagiTool || ''
           } : null;
         }).filter(Boolean)
       };
       docsRegistry.unshift(entry);
       saveDocsStore(docsRegistry);
       return entry;
+    }
+
+    function getLastIssuedAccForTool(tool) {
+      if (!tool) return { accessories: emptyAcc(), uwagi: '' };
+      const activeWz = docsRegistry.find(d =>
+        d.status !== 'cofniety' &&
+        d.type === 'WZ' &&
+        (d.items || []).some(it => it.id === tool.id || (tool.kodQr && it.kodQr === tool.kodQr))
+      );
+      if (activeWz) {
+        const matched = (activeWz.items || []).find(it => it.id === tool.id || (tool.kodQr && it.kodQr === tool.kodQr));
+        const acc = normalizeAcc(matched?.accessoriesDoc || activeWz.accessories);
+        const hasAny = acc.walizka || acc.ladowarka || acc.instrukcja || acc.osprzet || Boolean(acc.custom);
+        if (hasAny || matched?.uwagiDoc) {
+          return { accessories: acc, uwagi: matched?.uwagiDoc || activeWz.uwagi || '' };
+        }
+      }
+      const toolAcc = normalizeAcc(tool.accessories);
+      return { accessories: toolAcc, uwagi: tool.uwagiTool || '' };
+    }
+
+    function computeMissingItems(expectedAcc, returnedAcc) {
+      const exp = normalizeAcc(expectedAcc);
+      const ret = normalizeAcc(returnedAcc);
+      const missing = [];
+      for (const key of Object.keys(ACC_LABELS)) {
+        if (exp[key] && !ret[key]) missing.push(ACC_LABELS[key]);
+      }
+      if (exp.custom) {
+        const expParts = exp.custom.split(/[,;·]/).map(s => s.trim()).filter(Boolean);
+        const retLower = ret.custom.toLowerCase();
+        for (const part of expParts) {
+          if (!retLower.includes(part.toLowerCase())) {
+            missing.push(`Inny osprzęt: ${part}`);
+          }
+        }
+      }
+      return missing;
+    }
+
+    function mergeMissingIntoNotes(currentNotes, missing) {
+      if (!missing.length) return (currentNotes || '').trim();
+      const base = (currentNotes || '').trim();
+      const line = `Brakuje: ${missing.join(', ')}`;
+      if (base.toLowerCase().includes(line.toLowerCase())) return base;
+      const cleaned = base.replace(/Brakuje:[^·\n]*/gi, '').replace(/\s*·\s*$/, '').trim();
+      return cleaned ? `${cleaned} · ${line}` : line;
     }
 
     function isSupabaseConfigured() {
@@ -301,7 +373,8 @@
         nrFaktury: r.nr_faktury, aktualnyPracownik: r.aktualny_pracownik || 'Magazyn',
         miejsceBudowy: r.miejsce_budowy ?? null,
         status: r.status || 'Sprawny', powodLikwidacji: r.powod_likwidacji,
-        dataLikwidacji: r.data_likwidacji, uwagiLikwidacja: r.uwagi_likwidacja
+        dataLikwidacji: r.data_likwidacji, uwagiLikwidacja: r.uwagi_likwidacja,
+        accessories: emptyAcc(), uwagiTool: ''
       };
     }
 
@@ -360,7 +433,13 @@
         if (!raw) return defaultData();
         const parsed = JSON.parse(raw);
         return {
-          narzedzia: Array.isArray(parsed.narzedzia) ? parsed.narzedzia.map(n => ({ ...n, firma: n.firma || DEFAULT_FIRMA, miejsceBudowy: n.miejsceBudowy ?? null })) : [],
+          narzedzia: Array.isArray(parsed.narzedzia) ? parsed.narzedzia.map(n => ({
+            ...n,
+            firma: n.firma || DEFAULT_FIRMA,
+            miejsceBudowy: n.miejsceBudowy ?? null,
+            accessories: normalizeAcc(n.accessories),
+            uwagiTool: n.uwagiTool || ''
+          })) : [],
           rodzaje_narzedzi: Array.isArray(parsed.rodzaje_narzedzi) ? parsed.rodzaje_narzedzi.filter(r => r && r.nazwaRodzaju) : [],
           pracownicy: Array.isArray(parsed.pracownicy) ? parsed.pracownicy.filter(p => p && p.imieNazwisko) : [],
           historia: Array.isArray(parsed.historia) ? parsed.historia : []
@@ -390,8 +469,17 @@
         const [nRows, rRows, pRows, hRows] = await Promise.all([
           sbSelect('narzedzia'), sbSelect('rodzaje_narzedzi'), sbSelect('pracownicy'), sbSelect('historia')
         ]);
+        const localById = new Map(db.narzedzia.map(t => [t.id, t]));
         db = {
-          narzedzia: nRows.map(fromSnakeNarzedzie),
+          narzedzia: nRows.map(r => {
+            const mapped = fromSnakeNarzedzie(r);
+            const prev = localById.get(mapped.id);
+            if (prev) {
+              mapped.accessories = normalizeAcc(prev.accessories);
+              mapped.uwagiTool = prev.uwagiTool || '';
+            }
+            return mapped;
+          }),
           rodzaje_narzedzi: rRows.map(fromSnakeRodzaj),
           pracownicy: pRows.map(fromSnakePracownik),
           historia: hRows.map(fromSnakeHistoria)
@@ -473,10 +561,10 @@
     function buildDocumentHtml(doc) {
       const co = getCompanyProfile(doc.firma);
       const items = doc.items || [];
-      const acc = doc.accessories || {};
+      const acc = normalizeAcc(doc.accessories);
       const chk = (v) => v ? '☑' : '☐';
       const companyBlock = `<div><strong>${esc(co.nazwa)}</strong></div><div>NIP: ${esc(co.nip)}</div><div>Adres: ${esc(co.adres)}</div>`;
-      const customSummary = (acc.custom || '').trim();
+      const customSummary = acc.custom;
       const accessoriesBlock = `
         <div class="doc-box">
           <div style="font-weight:700;margin-bottom:6px;">3. Wyposażenie dodatkowe / akcesoria (podsumowanie)</div>
@@ -497,7 +585,23 @@
       if (doc.type === 'PW') {
         const rows = items.map((it, i) => {
           const st = it.statusDoc || it.status || 'Sprawny';
-          return `<tr><td style="text-align:center;">${i + 1}.</td><td>${esc(it.rodzajNazwa || '—')}</td><td>${esc(it.nrSeryjny || '—')}</td><td>${esc(it.kodQr || it.nrWewnetrzny || '—')}</td><td style="text-align:center;">1</td><td>${st === 'Sprawny' ? '☑' : '☐'} Sprawny &nbsp; ${st === 'Do weryfikacji' ? '☑' : '☐'} Do weryfikacji &nbsp; ${st === 'Do naprawy' ? '☑' : '☐'} Do naprawy</td></tr>`;
+          const missing = Array.isArray(it.missingItems) ? it.missingItems : [];
+          const notes = (it.uwagiDoc || '').trim();
+          const extraHtml = [
+            missing.length ? `<div class="missing-alert">BRAK: ${esc(missing.join(', '))}</div>` : '',
+            notes ? `<div>${esc(notes)}</div>` : ''
+          ].filter(Boolean).join('');
+          return `
+            <tr>
+              <td style="text-align:center;">${i + 1}.</td>
+              <td>${esc(it.rodzajNazwa || '—')}</td>
+              <td>${esc(it.nrSeryjny || '—')}</td>
+              <td>${esc(it.kodQr || it.nrWewnetrzny || '—')}</td>
+              <td style="text-align:center;">1</td>
+              <td>${st === 'Sprawny' ? '☑' : '☐'} Sprawny &nbsp; ${st === 'Do weryfikacji' ? '☑' : '☐'} Do weryfikacji &nbsp; ${st === 'Do naprawy' ? '☑' : '☐'} Do naprawy</td>
+              <td>${extraHtml || '<span style="color:#6b7280;">brak</span>'}</td>
+            </tr>
+          `;
         }).join('');
         return `
           <div class="doc-sheet">
@@ -507,9 +611,9 @@
             </div>
             <table style="margin-bottom:10px;"><tr><td><strong>Nr dokumentu:</strong> ${esc(doc.number)}</td><td><strong>Data przyjęcia:</strong> ${esc(formatDateDot(doc.date))} r.</td><td><strong>Miejsce przyjęcia:</strong> ${esc(doc.miejsce || 'Magazyn')}</td></tr></table>
             <div class="doc-box"><table><tr><td style="width:32%;"><strong>Firma:</strong></td><td>${companyBlock}</td></tr><tr><td><strong>Przekazujący:</strong></td><td>${esc(doc.party || '—')}</td></tr><tr><td><strong>Przyjmujący:</strong></td><td>${esc(doc.receiver || 'Magazynier')}</td></tr></table></div>
-            <div class="doc-box"><table><thead><tr style="background:#f3f4f6;"><th>Lp.</th><th>Nazwa</th><th>Nr seryjny</th><th>Kod QR</th><th>Ilość</th><th>Stan</th></tr></thead><tbody>${rows}</tbody></table></div>
+            <div class="doc-box"><table><thead><tr style="background:#f3f4f6;"><th>Lp.</th><th>Nazwa</th><th>Nr seryjny</th><th>Kod QR</th><th>Ilość</th><th>Stan</th><th>Braki / uwagi</th></tr></thead><tbody>${rows}</tbody></table></div>
             ${accessoriesBlock}
-            <div class="doc-box"><div style="font-weight:700;margin-bottom:4px;">4. Uwagi</div><div style="min-height:42px;white-space:pre-wrap;">${esc(doc.uwagi || '')}</div></div>
+            <div class="doc-box"><div style="font-weight:700;margin-bottom:4px;">4. Uwagi ogólne do dokumentu</div><div style="min-height:42px;white-space:pre-wrap;">${esc(doc.uwagi || '')}</div></div>
           </div>
         `;
       }
@@ -534,14 +638,14 @@
       if (doc.type === 'WZ') {
         const isSite = doc.issueTarget === 'budowa';
         const formatItemExtra = (it) => {
-          const a = it.accessoriesDoc || {};
+          const a = normalizeAcc(it.accessoriesDoc);
           const tags = [
             a.walizka ? 'Walizka' : '',
             a.ladowarka ? 'Ładowarka/aku' : '',
             a.instrukcja ? 'Instrukcja/gwar.' : '',
             a.osprzet ? 'Osprzęt' : ''
           ].filter(Boolean);
-          const custom = (a.custom || '').trim();
+          const custom = a.custom;
           const notes = (it.uwagiDoc || '').trim();
           const lines = [];
           if (tags.length) lines.push(`<div><strong>Wyposażenie:</strong> ${esc(tags.join(', '))}</div>`);
@@ -601,7 +705,7 @@
       if (typeof window.html2pdf !== 'function') throw new Error('Brak biblioteki html2pdf.js');
       const wrapper = document.createElement('div');
       wrapper.style.cssText = 'position:fixed;left:0;top:0;width:794px;background:#fff;opacity:0.01;pointer-events:none;z-index:-1;';
-      wrapper.innerHTML = `<style>.doc-box{border:1px solid #374151;padding:8px 10px;margin-bottom:10px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #374151;padding:5px 7px;vertical-align:top;}</style>${buildDocumentHtml(doc)}`;
+      wrapper.innerHTML = `<style>.doc-box{border:1px solid #374151;padding:8px 10px;margin-bottom:10px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #374151;padding:5px 7px;vertical-align:top;}.missing-alert{color:#b91c1c;font-weight:700;}</style>${buildDocumentHtml(doc)}`;
       document.body.appendChild(wrapper);
       try {
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -670,7 +774,7 @@
     function printGeneratedDocs() {
       const docs = window.__generatedDocs || []; if (!docs.length) return;
       const win = window.open('', '_blank'); if (!win) return;
-      win.document.write(`<!doctype html><html><head><meta charset="utf-8"><style>.doc-box{border:1px solid #374151;padding:8px 10px;margin-bottom:10px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #374151;padding:5px 7px;vertical-align:top;}</style></head><body>${docs.map((d, i) => `<div style="${i > 0 ? 'page-break-before:always;' : ''}">${buildDocumentHtml(d)}</div>`).join('')}</body></html>`);
+      win.document.write(`<!doctype html><html><head><meta charset="utf-8"><style>.doc-box{border:1px solid #374151;padding:8px 10px;margin-bottom:10px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #374151;padding:5px 7px;vertical-align:top;}.missing-alert{color:#b91c1c;font-weight:700;}</style></head><body>${docs.map((d, i) => `<div style="${i > 0 ? 'page-break-before:always;' : ''}">${buildDocumentHtml(d)}</div>`).join('')}</body></html>`);
       win.document.close(); win.focus(); win.print();
     }
 
@@ -716,6 +820,8 @@
           tool.powodLikwidacji = snap.powodLikwidacji;
           tool.dataLikwidacji = snap.dataLikwidacji;
           tool.uwagiLikwidacja = snap.uwagiLikwidacja;
+          tool.accessories = normalizeAcc(snap.accessories);
+          tool.uwagiTool = snap.uwagiTool || '';
           updatedTools.push(tool);
           await logEvent(tool.kodQr, 'Cofnięcie dokumentu', tool.aktualnyPracownik || 'Magazyn', tool.status, `Cofnięto ${doc.number}`, todayISO());
         }
@@ -790,31 +896,34 @@
 
             <div class="space-y-3">
               <p class="text-xs font-bold uppercase tracking-wide" style="color:var(--secondary)">Wyposażenie i uwagi dla każdego narzędzia</p>
-              ${selected.map(t => `
-                <div class="panel p-3.5 space-y-2.5" data-wz-tool-box="${esc(t.id)}">
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="min-w-0">
-                      <p class="text-sm font-bold truncate">${esc(t.rodzajNazwa)} · ${esc(t.kodQr)}</p>
-                      <p class="text-xs truncate" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)}${t.nrSeryjny ? ' · SN: ' + esc(t.nrSeryjny) : ''}</p>
+              ${selected.map(t => {
+                const acc = normalizeAcc(t.accessories);
+                return `
+                  <div class="panel p-3.5 space-y-2.5" data-wz-tool-box="${esc(t.id)}">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <p class="text-sm font-bold truncate">${esc(t.rodzajNazwa)} · ${esc(t.kodQr)}</p>
+                        <p class="text-xs truncate" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)}${t.nrSeryjny ? ' · SN: ' + esc(t.nrSeryjny) : ''}</p>
+                      </div>
+                      <span class="badge ${statusBadgeClass(t.status)}">${esc(t.status)}</span>
                     </div>
-                    <span class="badge ${statusBadgeClass(t.status)}">${esc(t.status)}</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                      <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-acc="walizka" data-tool-id="${esc(t.id)}" ${acc.walizka ? 'checked' : ''} /> Walizka / skrzynia transportowa</label>
+                      <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-acc="ladowarka" data-tool-id="${esc(t.id)}" ${acc.ladowarka ? 'checked' : ''} /> Ładowarka / akumulator</label>
+                      <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-acc="instrukcja" data-tool-id="${esc(t.id)}" ${acc.instrukcja ? 'checked' : ''} /> Instrukcja / karta gwarancyjna</label>
+                      <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-acc="osprzet" data-tool-id="${esc(t.id)}" ${acc.osprzet ? 'checked' : ''} /> Osprzęt dodatkowy</label>
+                    </div>
+                    <div>
+                      <label class="text-[11px] font-semibold block mb-1" style="color:var(--secondary)">Inny osprzęt (do dopisania)</label>
+                      <input type="text" data-acc-custom-id="${esc(t.id)}" class="input-field !py-2 !text-sm" value="${esc(acc.custom)}" placeholder="np. 2× aku 5Ah, końcówki SDS, uchwyt..." />
+                    </div>
+                    <div>
+                      <label class="text-[11px] font-semibold block mb-1" style="color:var(--secondary)">Uwagi do tego narzędzia</label>
+                      <input type="text" data-uwagi-id="${esc(t.id)}" class="input-field !py-2 !text-sm" value="${esc(t.uwagiTool || '')}" placeholder="np. brak zaślepki, rysa na obudowie..." />
+                    </div>
                   </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-acc="walizka" data-tool-id="${esc(t.id)}" /> Walizka / skrzynia transportowa</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-acc="ladowarka" data-tool-id="${esc(t.id)}" /> Ładowarka / akumulator</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-acc="instrukcja" data-tool-id="${esc(t.id)}" /> Instrukcja / karta gwarancyjna</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-acc="osprzet" data-tool-id="${esc(t.id)}" /> Osprzęt dodatkowy</label>
-                  </div>
-                  <div>
-                    <label class="text-[11px] font-semibold block mb-1" style="color:var(--secondary)">Inny osprzęt (do dopisania)</label>
-                    <input type="text" data-acc-custom-id="${esc(t.id)}" class="input-field !py-2 !text-sm" placeholder="np. 2× aku 5Ah, końcówki SDS, uchwyt..." />
-                  </div>
-                  <div>
-                    <label class="text-[11px] font-semibold block mb-1" style="color:var(--secondary)">Uwagi do tego narzędzia</label>
-                    <input type="text" data-uwagi-id="${esc(t.id)}" class="input-field !py-2 !text-sm" placeholder="np. brak zaślepki, rysa na obudowie..." />
-                  </div>
-                </div>
-              `).join('')}
+                `;
+              }).join('')}
             </div>
 
             <div>
@@ -844,7 +953,7 @@
 
       const extrasByTool = new Map();
       for (const t of selected) {
-        const acc = { walizka: false, ladowarka: false, instrukcja: false, osprzet: false, custom: '' };
+        const acc = emptyAcc();
         document.querySelectorAll(`input[data-tool-id="${CSS.escape(t.id)}"][data-acc]`).forEach(cb => {
           const k = cb.getAttribute('data-acc');
           if (k in acc) acc[k] = Boolean(cb.checked);
@@ -868,7 +977,7 @@
       for (const [firma, items] of byCompany.entries()) {
         const alloc = allocateDocNumber('WZ', firma, date);
         const docItems = items.map(x => {
-          const extra = extrasByTool.get(x.id) || { accessories: {}, uwagi: '' };
+          const extra = extrasByTool.get(x.id) || { accessories: emptyAcc(), uwagi: '' };
           return { ...x, accessoriesDoc: extra.accessories, uwagiDoc: extra.uwagi };
         });
 
@@ -890,7 +999,7 @@
         });
 
         for (const t of items) {
-          const extra = extrasByTool.get(t.id) || { accessories: {}, uwagi: '' };
+          const extra = extrasByTool.get(t.id) || { accessories: emptyAcc(), uwagi: '' };
           const accLabels = [
             extra.accessories.walizka ? 'walizka' : '',
             extra.accessories.ladowarka ? 'ładowarka/aku' : '',
@@ -901,6 +1010,8 @@
 
           t.aktualnyPracownik = emp;
           t.miejsceBudowy = issueTarget === 'budowa' ? siteName : null;
+          t.accessories = normalizeAcc(extra.accessories);
+          t.uwagiTool = extra.uwagi;
           const parts = [
             issueTarget === 'budowa' ? `Budowa: ${siteName} (odp. ${emp})` : 'Stan pracownika',
             `WZ ${alloc.number}`,
@@ -918,6 +1029,35 @@
       openDocumentsModal(docs, 'Zbiorcze dokumenty WZ');
     }
 
+    function refreshReturnMissingAlert(toolId) {
+      const box = window.__returnExpectedMap?.get(toolId);
+      if (!box) return;
+      const retAcc = {
+        walizka: Boolean(document.querySelector(`input[data-pw-acc="walizka"][data-pw-tool-id="${CSS.escape(toolId)}"]`)?.checked),
+        ladowarka: Boolean(document.querySelector(`input[data-pw-acc="ladowarka"][data-pw-tool-id="${CSS.escape(toolId)}"]`)?.checked),
+        instrukcja: Boolean(document.querySelector(`input[data-pw-acc="instrukcja"][data-pw-tool-id="${CSS.escape(toolId)}"]`)?.checked),
+        osprzet: Boolean(document.querySelector(`input[data-pw-acc="osprzet"][data-pw-tool-id="${CSS.escape(toolId)}"]`)?.checked),
+        custom: (document.querySelector(`input[data-pw-custom-id="${CSS.escape(toolId)}"]`)?.value || '').trim()
+      };
+      const missing = computeMissingItems(box.accessories, retAcc);
+      const alertEl = document.getElementById(`pw-missing-alert-${toolId}`);
+      const notesInput = document.querySelector(`input[data-pw-uwagi-id="${CSS.escape(toolId)}"]`);
+      if (alertEl) {
+        if (missing.length) {
+          alertEl.className = 'text-xs font-bold p-2 rounded-lg';
+          alertEl.style.background = 'var(--error-bg)';
+          alertEl.style.color = 'var(--error-ink)';
+          alertEl.textContent = `⚠️ Brakuje przy zwrocie: ${missing.join(', ')}`;
+        } else {
+          alertEl.className = 'hidden';
+          alertEl.textContent = '';
+        }
+      }
+      if (notesInput && missing.length) {
+        notesInput.value = mergeMissingIntoNotes(notesInput.value, missing);
+      }
+    }
+
     function openBatchReturnModal(preselectedIds = null) {
       const ids = Array.isArray(preselectedIds) ? preselectedIds : state.selectedIds;
       const selected = db.narzedzia.filter(t => ids.includes(t.id) && t.status !== 'Likwidacja');
@@ -925,6 +1065,7 @@
       const alreadyInWarehouse = selected.filter(t => isInWarehouse(t));
       if (alreadyInWarehouse.length) { showToast(`Blokada PW: ${alreadyInWarehouse[0].kodQr} jest już na magazynie.`); return; }
       window.__returnIds = selected.map(t => t.id);
+      window.__returnExpectedMap = new Map();
 
       document.getElementById('modal-root').innerHTML = `
         <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
@@ -934,8 +1075,43 @@
               <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Data przyjęcia</label><input id="pw-date" type="date" class="input-field" value="${todayISO()}" required /></div>
               <div><label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Osoba przyjmująca</label><input id="pw-receiver" class="input-field" /></div>
             </div>
-            <div class="space-y-2">
-              ${selected.map(t => `<div class="panel p-3 flex items-center justify-between gap-3"><div class="min-w-0"><p class="text-sm font-semibold truncate">${esc(t.rodzajNazwa)} · ${esc(t.kodQr)}</p><p class="text-xs truncate" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · ${esc(getToolLocationLabel(t))}</p></div><select data-ret-id="${esc(t.id)}" class="input-field !w-44 !py-1.5 !text-sm">${PRZYJECIE_STANY.map(st => `<option value="${esc(st)}" ${t.status === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}</select></div>`).join('')}
+            <div class="space-y-3">
+              ${selected.map(t => {
+                const issued = getLastIssuedAccForTool(t);
+                const acc = normalizeAcc(issued.accessories);
+                window.__returnExpectedMap.set(t.id, { accessories: acc, uwagi: issued.uwagi || '' });
+                const missing = computeMissingItems(acc, acc);
+                return `
+                  <div class="panel p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-3">
+                      <div class="min-w-0">
+                        <p class="text-sm font-semibold truncate">${esc(t.rodzajNazwa)} · ${esc(t.kodQr)}</p>
+                        <p class="text-xs truncate" style="color:var(--secondary)">${esc(t.firma || DEFAULT_FIRMA)} · ${esc(getToolLocationLabel(t))}</p>
+                      </div>
+                      <select data-ret-id="${esc(t.id)}" class="input-field !w-44 !py-1.5 !text-sm">${PRZYJECIE_STANY.map(st => `<option value="${esc(st)}" ${t.status === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}</select>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                      <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-pw-acc="walizka" data-pw-tool-id="${esc(t.id)}" ${acc.walizka ? 'checked' : ''} onchange="refreshReturnMissingAlert('${esc(t.id)}')" /> Walizka / skrzynia transportowa</label>
+                      <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-pw-acc="ladowarka" data-pw-tool-id="${esc(t.id)}" ${acc.ladowarka ? 'checked' : ''} onchange="refreshReturnMissingAlert('${esc(t.id)}')" /> Ładowarka / akumulator</label>
+                      <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-pw-acc="instrukcja" data-pw-tool-id="${esc(t.id)}" ${acc.instrukcja ? 'checked' : ''} onchange="refreshReturnMissingAlert('${esc(t.id)}')" /> Instrukcja / karta gwarancyjna</label>
+                      <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-pw-acc="osprzet" data-pw-tool-id="${esc(t.id)}" ${acc.osprzet ? 'checked' : ''} onchange="refreshReturnMissingAlert('${esc(t.id)}')" /> Osprzęt dodatkowy</label>
+                    </div>
+                    <div>
+                      <label class="text-[11px] font-semibold block mb-1" style="color:var(--secondary)">Inny osprzęt (do edycji / dopisania)</label>
+                      <input type="text" data-pw-custom-id="${esc(t.id)}" class="input-field !py-2 !text-sm" value="${esc(acc.custom)}" oninput="refreshReturnMissingAlert('${esc(t.id)}')" placeholder="np. 2× aku 5Ah, końcówki SDS..." />
+                    </div>
+                    <div id="pw-missing-alert-${esc(t.id)}" class="${missing.length ? 'text-xs font-bold p-2 rounded-lg' : 'hidden'}" style="${missing.length ? 'background:var(--error-bg);color:var(--error-ink)' : ''}">${missing.length ? '⚠️ Brakuje przy zwrocie: ' + esc(missing.join(', ')) : ''}</div>
+                    <div>
+                      <label class="text-[11px] font-semibold block mb-1" style="color:var(--secondary)">Uwagi do narzędzia</label>
+                      <input type="text" data-pw-uwagi-id="${esc(t.id)}" class="input-field !py-2 !text-sm" value="${esc(issued.uwagi || '')}" placeholder="Uwagi przy przyjęciu na stan..." />
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <div>
+              <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Uwagi ogólne do dokumentu PW</label>
+              <textarea id="pw-uwagi" rows="2" class="input-field" placeholder="Opcjonalne uwagi wspólne dla dokumentu PW"></textarea>
             </div>
             <div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Przyjmij i generuj PW</button></div>
           </form>
@@ -947,6 +1123,7 @@
       e.preventDefault();
       const date = document.getElementById('pw-date')?.value || todayISO();
       const receiver = (document.getElementById('pw-receiver')?.value || '').trim();
+      const generalNotes = (document.getElementById('pw-uwagi')?.value || '').trim();
       const ids = window.__returnIds || state.selectedIds;
       const selected = db.narzedzia.filter(t => ids.includes(t.id) && t.status !== 'Likwidacja' && !isInWarehouse(t));
       if (!selected.length) return;
@@ -960,25 +1137,60 @@
         const nowyStan = stateById.get(t.id) || 'Sprawny';
         const key = `${firma}|||${osoba}`;
         if (!groups.has(key)) groups.set(key, { firma, osoba, items: [] });
-        groups.get(key).items.push({ tool: t, nowyStan });
+
+        const retAcc = {
+          walizka: Boolean(document.querySelector(`input[data-pw-acc="walizka"][data-pw-tool-id="${CSS.escape(t.id)}"]`)?.checked),
+          ladowarka: Boolean(document.querySelector(`input[data-pw-acc="ladowarka"][data-pw-tool-id="${CSS.escape(t.id)}"]`)?.checked),
+          instrukcja: Boolean(document.querySelector(`input[data-pw-acc="instrukcja"][data-pw-tool-id="${CSS.escape(t.id)}"]`)?.checked),
+          osprzet: Boolean(document.querySelector(`input[data-pw-acc="osprzet"][data-pw-tool-id="${CSS.escape(t.id)}"]`)?.checked),
+          custom: (document.querySelector(`input[data-pw-custom-id="${CSS.escape(t.id)}"]`)?.value || '').trim()
+        };
+        const expected = window.__returnExpectedMap?.get(t.id)?.accessories || normalizeAcc(t.accessories);
+        const missingItems = computeMissingItems(expected, retAcc);
+        const rawNotes = (document.querySelector(`input[data-pw-uwagi-id="${CSS.escape(t.id)}"]`)?.value || '').trim();
+        const uwagiDoc = mergeMissingIntoNotes(rawNotes, missingItems);
+
+        groups.get(key).items.push({ tool: t, nowyStan, accessoriesDoc: retAcc, missingItems, uwagiDoc });
       }
 
       const docs = [];
       for (const grp of groups.values()) {
         const alloc = allocateDocNumber('PW', grp.firma, date);
-        const docItems = grp.items.map(entry => ({ ...entry.tool, statusDoc: entry.nowyStan }));
-        const doc = registerDocument({ type: 'PW', firma: grp.firma, number: alloc.number, seqBucket: alloc.seqBucket, seqLp: alloc.seqLp, date, receiver, party: grp.osoba, items: docItems, accessories: {} });
+        const docItems = grp.items.map(entry => ({
+          ...entry.tool,
+          statusDoc: entry.nowyStan,
+          accessoriesDoc: entry.accessoriesDoc,
+          missingItems: entry.missingItems,
+          uwagiDoc: entry.uwagiDoc
+        }));
+        const customValues = [...new Set(docItems.map(i => (i.accessoriesDoc?.custom || '').trim()).filter(Boolean))];
+        const aggregateAcc = {
+          walizka: docItems.some(i => i.accessoriesDoc?.walizka),
+          ladowarka: docItems.some(i => i.accessoriesDoc?.ladowarka),
+          instrukcja: docItems.some(i => i.accessoriesDoc?.instrukcja),
+          osprzet: docItems.some(i => i.accessoriesDoc?.osprzet),
+          custom: customValues.join(' · ')
+        };
+        const doc = registerDocument({
+          type: 'PW', firma: grp.firma, number: alloc.number, seqBucket: alloc.seqBucket, seqLp: alloc.seqLp,
+          date, receiver, party: grp.osoba, items: docItems, accessories: aggregateAcc, uwagi: generalNotes
+        });
         for (const entry of grp.items) {
           const siteInfo = entry.tool.miejsceBudowy ? ` (budowa: ${entry.tool.miejsceBudowy})` : '';
+          const missingNote = entry.missingItems.length ? ` · BRAK: ${entry.missingItems.join(', ')}` : '';
+          const extraNote = entry.uwagiDoc ? ` · ${entry.uwagiDoc}` : '';
           entry.tool.status = entry.nowyStan;
           entry.tool.aktualnyPracownik = 'Magazyn';
           entry.tool.miejsceBudowy = null;
-          await logEvent(entry.tool.kodQr, 'Zwrot', grp.osoba, entry.nowyStan, `PW ${alloc.number}${siteInfo}`, date);
+          entry.tool.accessories = normalizeAcc(entry.accessoriesDoc);
+          entry.tool.uwagiTool = entry.uwagiDoc;
+          await logEvent(entry.tool.kodQr, 'Zwrot', grp.osoba, entry.nowyStan, `PW ${alloc.number}${siteInfo}${missingNote}${extraNote}`, date);
         }
         docs.push(doc);
       }
 
       window.__returnIds = null;
+      window.__returnExpectedMap = null;
       saveCache(); clearSelection();
       try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', selected.map(toSnakeNarzedzie)); } catch (err) { console.error(err); }
       openDocumentsModal(docs, 'Zbiorcze dokumenty PW');
@@ -1032,7 +1244,7 @@
       const alloc = allocateDocNumber('LIKWIDACJA', tool.firma || DEFAULT_FIRMA, date);
       const doc = registerDocument({
         type: 'LIKWIDACJA', firma: tool.firma || DEFAULT_FIRMA, number: alloc.number, seqBucket: alloc.seqBucket, seqLp: alloc.seqLp,
-        date, powod: tool.powodLikwidacji || 'Utylizacja', uwagi: tool.uwagiLikwidacja || '', items: [{ ...tool }], accessories: {}
+        date, powod: tool.powodLikwidacji || 'Utylizacja', uwagi: tool.uwagiLikwidacja || '', items: [{ ...tool }], accessories: emptyAcc()
       });
       openDocumentsModal([doc], 'Protokół zniszczenia (PrZ)');
     }
@@ -1356,6 +1568,7 @@
       const isRepairStatus = REPAIR_WARN_STATUSES.includes(tool.status);
       const events = db.historia.filter(h => h.kodQr === tool.kodQr).slice().reverse();
       const empOptions = db.pracownicy.filter(p => p.imieNazwisko !== 'Magazyn').map(p => `<option value="${esc(p.imieNazwisko)}">${esc(p.imieNazwisko)}</option>`).join('');
+      const acc = normalizeAcc(tool.accessories);
 
       document.getElementById('modal-root').innerHTML = `
         <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
@@ -1392,23 +1605,23 @@
               <div class="space-y-2 pt-1 text-xs">
                 <span class="font-semibold block" style="color:var(--secondary)">Osprzęt wydawany z narzędziem</span>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-walizka" type="checkbox" /> Walizka / skrzynia transportowa</label>
-                  <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-ladowarka" type="checkbox" /> Ładowarka / akumulator</label>
-                  <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-instrukcja" type="checkbox" /> Instrukcja / karta gwarancyjna</label>
-                  <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-osprzet" type="checkbox" /> Osprzęt dodatkowy</label>
+                  <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-walizka" type="checkbox" ${acc.walizka ? 'checked' : ''} /> Walizka / skrzynia transportowa</label>
+                  <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-ladowarka" type="checkbox" ${acc.ladowarka ? 'checked' : ''} /> Ładowarka / akumulator</label>
+                  <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-instrukcja" type="checkbox" ${acc.instrukcja ? 'checked' : ''} /> Instrukcja / karta gwarancyjna</label>
+                  <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-osprzet" type="checkbox" ${acc.osprzet ? 'checked' : ''} /> Osprzęt dodatkowy</label>
                 </div>
                 <div>
                   <label class="text-[11px] font-semibold block mb-1" style="color:var(--secondary)">Inny osprzęt (do dopisania)</label>
-                  <input id="dt-acc-custom" class="input-field !py-2 !text-sm" placeholder="np. 2× aku 5Ah, końcówki SDS, uchwyt..." />
+                  <input id="dt-acc-custom" class="input-field !py-2 !text-sm" value="${esc(acc.custom)}" placeholder="np. 2× aku 5Ah, końcówki SDS, uchwyt..." />
                 </div>
               </div>
               <div>
                 <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Uwagi do WZ / narzędzia</label>
-                <input id="dt-wz-uwagi" class="input-field !py-2 !text-sm" placeholder="np. brak zaślepki, rysa na obudowie..." />
+                <input id="dt-wz-uwagi" class="input-field !py-2 !text-sm" value="${esc(tool.uwagiTool || '')}" placeholder="np. brak zaślepki, rysa na obudowie..." />
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <button class="btn btn-primary" ${inWarehouse && empOptions ? '' : 'disabled'} onclick="actionIssueTool('${esc(tool.id)}')">Wydaj (WZ)</button>
-                <button class="btn btn-secondary" ${!inWarehouse ? '' : 'disabled'} onclick="actionReturnTool('${esc(tool.id)}')">Zwróć (PW)</button>
+                <button class="btn btn-secondary" ${!inWarehouse ? '' : 'disabled'} onclick="openBatchReturnModal(['${esc(tool.id)}'])">Zwróć (PW)</button>
               </div>
             </div>
             <div class="space-y-2">
@@ -1484,6 +1697,8 @@
       });
       tool.aktualnyPracownik = emp;
       tool.miejsceBudowy = issueTarget === 'budowa' ? siteName : null;
+      tool.accessories = normalizeAcc(accessories);
+      tool.uwagiTool = uwagi;
       saveCache(); render();
       try {
         if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool));
@@ -1503,19 +1718,6 @@
         await logEvent(tool.kodQr, 'Wydanie', emp, tool.status, note, date);
       } catch (err) { console.error(err); }
       openDocumentsModal([doc], `Protokół wydania (${alloc.number})`);
-    }
-
-    async function actionReturnTool(id) {
-      const tool = db.narzedzia.find(t => t.id === id); if (!tool || isInWarehouse(tool)) return;
-      const prevOwner = tool.aktualnyPracownik;
-      const siteInfo = tool.miejsceBudowy ? ` (budowa: ${tool.miejsceBudowy})` : '';
-      const date = todayISO();
-      const alloc = allocateDocNumber('PW', tool.firma || DEFAULT_FIRMA, date);
-      const doc = registerDocument({ type: 'PW', firma: tool.firma || DEFAULT_FIRMA, number: alloc.number, seqBucket: alloc.seqBucket, seqLp: alloc.seqLp, date, receiver: '', party: prevOwner, items: [{ ...tool, statusDoc: tool.status }], accessories: {} });
-      tool.aktualnyPracownik = 'Magazyn'; tool.miejsceBudowy = null;
-      saveCache(); render();
-      try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, 'Zwrot', prevOwner, tool.status, `PW ${alloc.number}${siteInfo}`, date); } catch (err) { console.error(err); }
-      openDocumentsModal([doc], `Protokół przyjęcia (${alloc.number})`);
     }
 
     async function actionSaveStatus(id) {
@@ -1543,7 +1745,7 @@
         const returnDate = document.getElementById('dt-service-indef')?.checked ? '-' : (document.getElementById('dt-service-return')?.value || '-');
         const notes = (document.getElementById('dt-service-notes')?.value || '').trim();
         const alloc = allocateDocNumber('WZ_SERWIS', tool.firma || DEFAULT_FIRMA, date);
-        const doc = registerDocument({ type: 'WZ_SERWIS', trybSerwisu: status, firma: tool.firma || DEFAULT_FIRMA, number: alloc.number, seqBucket: alloc.seqBucket, seqLp: alloc.seqLp, date, returnDate, issuer: '', party: serviceName || 'Serwis zewnętrzny', uwagi: notes, items: [{ ...tool, status }], accessories: {} });
+        const doc = registerDocument({ type: 'WZ_SERWIS', trybSerwisu: status, firma: tool.firma || DEFAULT_FIRMA, number: alloc.number, seqBucket: alloc.seqBucket, seqLp: alloc.seqLp, date, returnDate, issuer: '', party: serviceName || 'Serwis zewnętrzny', uwagi: notes, items: [{ ...tool, status }], accessories: emptyAcc() });
         tool.status = status; tool.aktualnyPracownik = serviceName ? `Serwis: ${serviceName}` : 'Serwis'; tool.miejsceBudowy = null;
         saveCache(); render();
         try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool)); await logEvent(tool.kodQr, 'Wydanie', tool.aktualnyPracownik, status, `WZ serwisowe ${alloc.number}`, date); } catch (err) { console.error(err); }
@@ -1625,6 +1827,27 @@
                 <div><label class="text-xs font-semibold block mb-1">Pracownik / miejsce</label><select id="nt-prac" class="input-field"><option value="Magazyn">Magazyn</option>${pracOpts}</select></div>
               </div>
             </div>
+            <div class="panel p-3.5 space-y-2.5 text-xs">
+              <p class="font-bold uppercase tracking-wide" style="color:var(--secondary)">Osprzęt i uwagi (jak przy WZ)</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <label class="flex items-center gap-2 cursor-pointer"><input id="nt-acc-walizka" type="checkbox" /> Walizka / skrzynia transportowa</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input id="nt-acc-ladowarka" type="checkbox" /> Ładowarka / akumulator</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input id="nt-acc-instrukcja" type="checkbox" /> Instrukcja / karta gwarancyjna</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input id="nt-acc-osprzet" type="checkbox" /> Osprzęt dodatkowy</label>
+              </div>
+              <div>
+                <label class="text-[11px] font-semibold block mb-1" style="color:var(--secondary)">Inny osprzęt (do dopisania)</label>
+                <input id="nt-acc-custom" class="input-field !py-2 !text-sm" placeholder="np. 2× aku 5Ah, końcówki SDS, uchwyt..." />
+              </div>
+              <div>
+                <label class="text-[11px] font-semibold block mb-1" style="color:var(--secondary)">Uwagi do narzędzia</label>
+                <input id="nt-uwagi-tool" class="input-field !py-2 !text-sm" placeholder="np. brak zaślepki, rysa na obudowie..." />
+              </div>
+              <div>
+                <label class="text-[11px] font-semibold block mb-1" style="color:var(--secondary)">Uwagi ogólne do dokumentu</label>
+                <textarea id="nt-uwagi-doc" rows="2" class="input-field !text-sm" placeholder="Opcjonalne uwagi do dokumentu przyjęcia"></textarea>
+              </div>
+            </div>
             <div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Zapisz</button></div>
           </form>
         </div>
@@ -1635,6 +1858,16 @@
       e.preventDefault();
       const rodzajNazwa = (document.getElementById('nt-rodzaj')?.value || '').trim();
       if (!rodzajNazwa) { showToast('Wybierz lub dodaj rodzaj narzędzia.'); return; }
+      const accessories = {
+        walizka: Boolean(document.getElementById('nt-acc-walizka')?.checked),
+        ladowarka: Boolean(document.getElementById('nt-acc-ladowarka')?.checked),
+        instrukcja: Boolean(document.getElementById('nt-acc-instrukcja')?.checked),
+        osprzet: Boolean(document.getElementById('nt-acc-osprzet')?.checked),
+        custom: (document.getElementById('nt-acc-custom')?.value || '').trim()
+      };
+      const uwagiTool = (document.getElementById('nt-uwagi-tool')?.value || '').trim();
+      const uwagiDoc = (document.getElementById('nt-uwagi-doc')?.value || '').trim();
+
       const item = {
         id: uid('n'), kodQr: document.getElementById('nt-qr').value.trim(),
         nrWewnetrzny: (document.getElementById('nt-nr-wew')?.value || '').trim() || null,
@@ -1645,12 +1878,30 @@
         aktualnyPracownik: document.getElementById('nt-prac').value,
         miejsceBudowy: null,
         status: document.getElementById('nt-status')?.value || 'Sprawny',
-        powodLikwidacji: null, dataLikwidacji: null, uwagiLikwidacja: null
+        powodLikwidacji: null, dataLikwidacji: null, uwagiLikwidacja: null,
+        accessories: normalizeAcc(accessories),
+        uwagiTool
       };
       db.narzedzia.push(item); saveCache();
       const shouldReturnToScan = scanSession.returnToScanAfterAdd; scanSession.returnToScanAfterAdd = false;
       closeModal(); render();
-      try { if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(item)); } catch (err) { console.error(err); }
+      try {
+        if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(item));
+        const accLabels = [
+          accessories.walizka ? 'walizka' : '',
+          accessories.ladowarka ? 'ładowarka/aku' : '',
+          accessories.instrukcja ? 'instrukcja/gwarancja' : '',
+          accessories.osprzet ? 'osprzęt' : '',
+          accessories.custom ? `inny osprzęt: ${accessories.custom}` : ''
+        ].filter(Boolean).join(', ');
+        const note = [
+          'Przyjęcie nowego narzędzia',
+          accLabels ? `Wyposażenie: ${accLabels}` : '',
+          uwagiTool ? `Uwagi: ${uwagiTool}` : '',
+          uwagiDoc ? `Dokument: ${uwagiDoc}` : ''
+        ].filter(Boolean).join(' · ');
+        await logEvent(item.kodQr, 'Przyjęcie', item.aktualnyPracownik, item.status, note, todayISO());
+      } catch (err) { console.error(err); }
       showToast('Dodano narzędzie');
       if (shouldReturnToScan) { openQrScanner(scanSession.mode, true); processScannedCode(item.kodQr); }
     }
