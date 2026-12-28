@@ -476,6 +476,7 @@
       const acc = doc.accessories || {};
       const chk = (v) => v ? '☑' : '☐';
       const companyBlock = `<div><strong>${esc(co.nazwa)}</strong></div><div>NIP: ${esc(co.nip)}</div><div>Adres: ${esc(co.adres)}</div>`;
+      const customSummary = (acc.custom || '').trim();
       const accessoriesBlock = `
         <div class="doc-box">
           <div style="font-weight:700;margin-bottom:6px;">3. Wyposażenie dodatkowe / akcesoria (podsumowanie)</div>
@@ -488,6 +489,7 @@
               <td>${chk(acc.instrukcja)} Instrukcja obsługi / karta gwarancyjna</td>
               <td>${chk(acc.osprzet)} Osprzęt dodatkowy</td>
             </tr>
+            ${customSummary ? `<tr><td colspan="2"><strong>Inny osprzęt:</strong> ${esc(customSummary)}</td></tr>` : ''}
           </table>
         </div>
       `;
@@ -539,9 +541,11 @@
             a.instrukcja ? 'Instrukcja/gwar.' : '',
             a.osprzet ? 'Osprzęt' : ''
           ].filter(Boolean);
+          const custom = (a.custom || '').trim();
           const notes = (it.uwagiDoc || '').trim();
           const lines = [];
           if (tags.length) lines.push(`<div><strong>Wyposażenie:</strong> ${esc(tags.join(', '))}</div>`);
+          if (custom) lines.push(`<div><strong>Inny osprzęt:</strong> ${esc(custom)}</div>`);
           if (notes) lines.push(`<div><strong>Uwagi:</strong> ${esc(notes)}</div>`);
           return lines.length ? lines.join('') : '<span style="color:#6b7280;">brak</span>';
         };
@@ -802,8 +806,12 @@
                     <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" data-acc="osprzet" data-tool-id="${esc(t.id)}" /> Osprzęt dodatkowy</label>
                   </div>
                   <div>
+                    <label class="text-[11px] font-semibold block mb-1" style="color:var(--secondary)">Inny osprzęt (do dopisania)</label>
+                    <input type="text" data-acc-custom-id="${esc(t.id)}" class="input-field !py-2 !text-sm" placeholder="np. 2× aku 5Ah, końcówki SDS, uchwyt..." />
+                  </div>
+                  <div>
                     <label class="text-[11px] font-semibold block mb-1" style="color:var(--secondary)">Uwagi do tego narzędzia</label>
-                    <input type="text" data-uwagi-id="${esc(t.id)}" class="input-field !py-2 !text-sm" placeholder="np. 2 akumulatory 5Ah, brak zaślepki, rysa na obudowie..." />
+                    <input type="text" data-uwagi-id="${esc(t.id)}" class="input-field !py-2 !text-sm" placeholder="np. brak zaślepki, rysa na obudowie..." />
                   </div>
                 </div>
               `).join('')}
@@ -836,11 +844,12 @@
 
       const extrasByTool = new Map();
       for (const t of selected) {
-        const acc = { walizka: false, ladowarka: false, instrukcja: false, osprzet: false };
+        const acc = { walizka: false, ladowarka: false, instrukcja: false, osprzet: false, custom: '' };
         document.querySelectorAll(`input[data-tool-id="${CSS.escape(t.id)}"][data-acc]`).forEach(cb => {
           const k = cb.getAttribute('data-acc');
           if (k in acc) acc[k] = Boolean(cb.checked);
         });
+        acc.custom = (document.querySelector(`input[data-acc-custom-id="${CSS.escape(t.id)}"]`)?.value || '').trim();
         const uwagi = (document.querySelector(`input[data-uwagi-id="${CSS.escape(t.id)}"]`)?.value || '').trim();
         extrasByTool.set(t.id, { accessories: acc, uwagi });
       }
@@ -863,11 +872,13 @@
           return { ...x, accessoriesDoc: extra.accessories, uwagiDoc: extra.uwagi };
         });
 
+        const customValues = [...new Set(docItems.map(i => (i.accessoriesDoc?.custom || '').trim()).filter(Boolean))];
         const aggregateAcc = {
           walizka: docItems.some(i => i.accessoriesDoc?.walizka),
           ladowarka: docItems.some(i => i.accessoriesDoc?.ladowarka),
           instrukcja: docItems.some(i => i.accessoriesDoc?.instrukcja),
-          osprzet: docItems.some(i => i.accessoriesDoc?.osprzet)
+          osprzet: docItems.some(i => i.accessoriesDoc?.osprzet),
+          custom: customValues.join(' · ')
         };
 
         const doc = registerDocument({
@@ -884,7 +895,8 @@
             extra.accessories.walizka ? 'walizka' : '',
             extra.accessories.ladowarka ? 'ładowarka/aku' : '',
             extra.accessories.instrukcja ? 'instrukcja/gwarancja' : '',
-            extra.accessories.osprzet ? 'osprzęt' : ''
+            extra.accessories.osprzet ? 'osprzęt' : '',
+            extra.accessories.custom ? `inny osprzęt: ${extra.accessories.custom}` : ''
           ].filter(Boolean).join(', ');
 
           t.aktualnyPracownik = emp;
@@ -1376,22 +1388,24 @@
                 </div>
               ` : ''}
               <select id="dt-emp" class="input-field" ${inWarehouse ? '' : 'disabled'}>${empOptions || '<option value="">Brak</option>'}</select>
-              ${inWarehouse ? `
-                <div><input id="dt-wz-return" type="date" class="input-field" /><label class="flex items-center gap-1.5 text-xs mt-1.5"><input id="dt-wz-indef" type="checkbox" onchange="toggleWzIndefinite('dt-wz-indef','dt-wz-return')" /> Nieokreślony / "-"</label></div>
-                <div class="space-y-1.5 pt-1 text-xs">
-                  <span class="font-semibold block" style="color:var(--secondary)">Wyposażenie wydawane z narzędziem</span>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-walizka" type="checkbox" /> Walizka / skrzynia transportowa</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-ladowarka" type="checkbox" /> Ładowarka / akumulator</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-instrukcja" type="checkbox" /> Instrukcja / karta gwarancyjna</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-osprzet" type="checkbox" /> Osprzęt dodatkowy</label>
-                  </div>
+              ${inWarehouse ? `<div><input id="dt-wz-return" type="date" class="input-field" /><label class="flex items-center gap-1.5 text-xs mt-1.5"><input id="dt-wz-indef" type="checkbox" onchange="toggleWzIndefinite('dt-wz-indef','dt-wz-return')" /> Nieokreślony / "-"</label></div>` : ''}
+              <div class="space-y-2 pt-1 text-xs">
+                <span class="font-semibold block" style="color:var(--secondary)">Osprzęt wydawany z narzędziem</span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-walizka" type="checkbox" /> Walizka / skrzynia transportowa</label>
+                  <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-ladowarka" type="checkbox" /> Ładowarka / akumulator</label>
+                  <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-instrukcja" type="checkbox" /> Instrukcja / karta gwarancyjna</label>
+                  <label class="flex items-center gap-2 cursor-pointer"><input id="dt-acc-osprzet" type="checkbox" /> Osprzęt dodatkowy</label>
                 </div>
                 <div>
-                  <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Uwagi do WZ / narzędzia</label>
-                  <input id="dt-wz-uwagi" class="input-field !py-2 !text-sm" placeholder="np. 2 akumulatory 5Ah, brak zaślepki..." />
+                  <label class="text-[11px] font-semibold block mb-1" style="color:var(--secondary)">Inny osprzęt (do dopisania)</label>
+                  <input id="dt-acc-custom" class="input-field !py-2 !text-sm" placeholder="np. 2× aku 5Ah, końcówki SDS, uchwyt..." />
                 </div>
-              ` : ''}
+              </div>
+              <div>
+                <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Uwagi do WZ / narzędzia</label>
+                <input id="dt-wz-uwagi" class="input-field !py-2 !text-sm" placeholder="np. brak zaślepki, rysa na obudowie..." />
+              </div>
               <div class="grid grid-cols-2 gap-2">
                 <button class="btn btn-primary" ${inWarehouse && empOptions ? '' : 'disabled'} onclick="actionIssueTool('${esc(tool.id)}')">Wydaj (WZ)</button>
                 <button class="btn btn-secondary" ${!inWarehouse ? '' : 'disabled'} onclick="actionReturnTool('${esc(tool.id)}')">Zwróć (PW)</button>
@@ -1455,7 +1469,8 @@
         walizka: Boolean(document.getElementById('dt-acc-walizka')?.checked),
         ladowarka: Boolean(document.getElementById('dt-acc-ladowarka')?.checked),
         instrukcja: Boolean(document.getElementById('dt-acc-instrukcja')?.checked),
-        osprzet: Boolean(document.getElementById('dt-acc-osprzet')?.checked)
+        osprzet: Boolean(document.getElementById('dt-acc-osprzet')?.checked),
+        custom: (document.getElementById('dt-acc-custom')?.value || '').trim()
       };
       const uwagi = (document.getElementById('dt-wz-uwagi')?.value || '').trim();
 
@@ -1476,7 +1491,8 @@
           accessories.walizka ? 'walizka' : '',
           accessories.ladowarka ? 'ładowarka/aku' : '',
           accessories.instrukcja ? 'instrukcja/gwarancja' : '',
-          accessories.osprzet ? 'osprzęt' : ''
+          accessories.osprzet ? 'osprzęt' : '',
+          accessories.custom ? `inny osprzęt: ${accessories.custom}` : ''
         ].filter(Boolean).join(', ');
         const note = [
           issueTarget === 'budowa' ? `Budowa: ${siteName} (odpowiedzialny: ${emp})` : 'Stan pracownika',
