@@ -841,6 +841,199 @@
       box.classList.toggle('hidden', sel.value !== 'budowa');
     }
 
+    function toggleEditEmployeeState(selectId, siteInputId) {
+      const empVal = document.getElementById(selectId)?.value || 'Magazyn';
+      const siteInp = document.getElementById(siteInputId);
+      if (!siteInp) return;
+      const isWarehouse = empVal === 'Magazyn';
+      siteInp.disabled = isWarehouse;
+      if (isWarehouse) siteInp.value = '';
+    }
+
+    function openEditToolModal(id) {
+      const tool = db.narzedzia.find(t => t.id === id);
+      if (!tool) { showToast('Nie znaleziono narzędzia'); return; }
+      window.__editToolId = tool.id;
+
+      const rodzajeOpts = db.rodzaje_narzedzi.map(r =>
+        `<option value="${esc(r.nazwaRodzaju)}" ${tool.rodzajNazwa === r.nazwaRodzaju ? 'selected' : ''}>${esc(r.nazwaRodzaju)}</option>`
+      ).join('');
+      const hasCurrentType = db.rodzaje_narzedzi.some(r => r.nazwaRodzaju === tool.rodzajNazwa);
+      const pracOpts = db.pracownicy
+        .filter(p => p.imieNazwisko !== 'Magazyn')
+        .map(p => `<option value="${esc(p.imieNazwisko)}" ${tool.aktualnyPracownik === p.imieNazwisko ? 'selected' : ''}>${esc(p.imieNazwisko)}</option>`)
+        .join('');
+      const firmaOpts = FIRMY.map(f =>
+        `<option value="${esc(f)}" ${(tool.firma || DEFAULT_FIRMA) === f ? 'selected' : ''}>${esc(f)}</option>`
+      ).join('');
+      const statusOpts = STATUSES.map(s =>
+        `<option value="${esc(s)}" ${tool.status === s ? 'selected' : ''}>${esc(s)}</option>`
+      ).join('');
+      const acc = normalizeAcc(tool.accessories);
+      const isWarehouse = isInWarehouse(tool);
+
+      document.getElementById('modal-root').innerHTML = `
+        <div class="drawer-backdrop" onclick="if(event.target===this) closeModal()">
+          <form class="drawer-panel space-y-4" onsubmit="submitEditTool(event)">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold">Edycja narzędzia</h2>
+              <button type="button" class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
+            </div>
+
+            <div class="panel p-3.5 space-y-3">
+              <p class="text-xs font-bold uppercase tracking-wide" style="color:var(--secondary)">Identyfikacja</p>
+              <div>
+                <label class="text-xs font-semibold block mb-1" style="color:var(--secondary)">Kod QR (zablokowany)</label>
+                <input class="input-field opacity-70 cursor-not-allowed" value="${esc(tool.kodQr)}" disabled />
+              </div>
+              <div>
+                <label class="text-xs font-semibold block mb-1">Firma *</label>
+                <select id="et-firma" class="input-field">${firmaOpts}</select>
+              </div>
+              <div>
+                <label class="text-xs font-semibold block mb-1">Rodzaj / nazwa *</label>
+                <select id="et-rodzaj" class="input-field" required>
+                  ${!hasCurrentType && tool.rodzajNazwa ? `<option value="${esc(tool.rodzajNazwa)}" selected>${esc(tool.rodzajNazwa)}</option>` : ''}
+                  ${rodzajeOpts}
+                </select>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="text-xs font-semibold block mb-1">Nr wewnętrzny</label>
+                  <input id="et-nr-wew" class="input-field" value="${esc(tool.nrWewnetrzny || '')}" placeholder="np. INV-2026-01" />
+                </div>
+                <div>
+                  <label class="text-xs font-semibold block mb-1">Numer seryjny</label>
+                  <input id="et-sn" class="input-field" value="${esc(tool.nrSeryjny || '')}" placeholder="np. SN-12345" />
+                </div>
+              </div>
+            </div>
+
+            <div class="panel p-3.5 space-y-3">
+              <p class="text-xs font-bold uppercase tracking-wide" style="color:var(--secondary)">Zakup i ewidencja</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="text-xs font-semibold block mb-1">Data zakupu</label>
+                  <input id="et-data-zakupu" type="date" class="input-field" value="${esc(tool.dataZakupu || '')}" />
+                </div>
+                <div>
+                  <label class="text-xs font-semibold block mb-1">Nr faktury</label>
+                  <input id="et-faktura" class="input-field" value="${esc(tool.nrFaktury || '')}" placeholder="np. FV 12/2026" />
+                </div>
+              </div>
+            </div>
+
+            <div class="panel p-3.5 space-y-3">
+              <p class="text-xs font-bold uppercase tracking-wide" style="color:var(--secondary)">Status i przypisanie</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="text-xs font-semibold block mb-1">Status *</label>
+                  <select id="et-status" class="input-field" required>${statusOpts}</select>
+                </div>
+                <div>
+                  <label class="text-xs font-semibold block mb-1">Pracownik / miejsce *</label>
+                  <select id="et-prac" class="input-field" onchange="toggleEditEmployeeState('et-prac','et-budowa')">
+                    <option value="Magazyn" ${isWarehouse ? 'selected' : ''}>Magazyn</option>
+                    ${pracOpts}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="text-xs font-semibold block mb-1">Budowa (opcjonalnie, gdy przypisane do pracownika)</label>
+                <input id="et-budowa" class="input-field" value="${esc(tool.miejsceBudowy || '')}" placeholder="np. Budowa Łódź — ul. Piotrkowska 12" ${isWarehouse ? 'disabled' : ''} />
+              </div>
+            </div>
+
+            <div class="panel p-3.5 space-y-2.5 text-xs">
+              <p class="font-bold uppercase tracking-wide" style="color:var(--secondary)">Osprzęt i uwagi</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <label class="flex items-center gap-2 cursor-pointer"><input id="et-acc-walizka" type="checkbox" ${acc.walizka ? 'checked' : ''} /> Walizka / skrzynia transportowa</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input id="et-acc-ladowarka" type="checkbox" ${acc.ladowarka ? 'checked' : ''} /> Ładowarka / akumulator</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input id="et-acc-instrukcja" type="checkbox" ${acc.instrukcja ? 'checked' : ''} /> Instrukcja / karta gwarancyjna</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input id="et-acc-osprzet" type="checkbox" ${acc.osprzet ? 'checked' : ''} /> Osprzęt dodatkowy</label>
+              </div>
+              <div>
+                <label class="text-[11px] font-semibold block mb-1" style="color:var(--secondary)">Inny osprzęt</label>
+                <input id="et-acc-custom" class="input-field !py-2 !text-sm" value="${esc(acc.custom)}" placeholder="np. 2× aku 5Ah, końcówki SDS..." />
+              </div>
+              <div>
+                <label class="text-[11px] font-semibold block mb-1" style="color:var(--secondary)">Uwagi do narzędzia</label>
+                <input id="et-uwagi-tool" class="input-field !py-2 !text-sm" value="${esc(cleanMissingText(tool.uwagiTool || ''))}" placeholder="np. brak zaślepki, rysa na obudowie..." />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-2">
+              <button type="button" class="btn btn-secondary" onclick="openToolDetail('${esc(tool.id)}')">Wstecz</button>
+              <button type="submit" class="btn btn-primary">Zapisz zmiany</button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    async function submitEditTool(e) {
+      e.preventDefault();
+      const tool = db.narzedzia.find(t => t.id === window.__editToolId);
+      if (!tool) return;
+
+      const prevEmp = tool.aktualnyPracownik;
+      const prevSite = tool.miejsceBudowy || null;
+      const prevStatus = tool.status;
+
+      const nextEmp = document.getElementById('et-prac')?.value || 'Magazyn';
+      const nextSite = nextEmp === 'Magazyn' ? null : ((document.getElementById('et-budowa')?.value || '').trim() || null);
+      const nextStatus = document.getElementById('et-status')?.value || tool.status;
+
+      tool.firma = document.getElementById('et-firma')?.value || DEFAULT_FIRMA;
+      tool.rodzajNazwa = (document.getElementById('et-rodzaj')?.value || tool.rodzajNazwa).trim();
+      tool.nrWewnetrzny = (document.getElementById('et-nr-wew')?.value || '').trim() || null;
+      tool.nrSeryjny = (document.getElementById('et-sn')?.value || '').trim() || null;
+      tool.dataZakupu = document.getElementById('et-data-zakupu')?.value || null;
+      tool.nrFaktury = (document.getElementById('et-faktura')?.value || '').trim() || null;
+      tool.status = nextStatus;
+      tool.aktualnyPracownik = nextEmp;
+      tool.miejsceBudowy = nextSite;
+      tool.accessories = normalizeAcc({
+        walizka: Boolean(document.getElementById('et-acc-walizka')?.checked),
+        ladowarka: Boolean(document.getElementById('et-acc-ladowarka')?.checked),
+        instrukcja: Boolean(document.getElementById('et-acc-instrukcja')?.checked),
+        osprzet: Boolean(document.getElementById('et-acc-osprzet')?.checked),
+        custom: (document.getElementById('et-acc-custom')?.value || '').trim()
+      });
+      tool.uwagiTool = (document.getElementById('et-uwagi-tool')?.value || '').trim();
+
+      if (nextStatus !== 'Likwidacja') {
+        tool.powodLikwidacji = null;
+        tool.dataLikwidacji = null;
+        tool.uwagiLikwidacja = null;
+      }
+
+      saveCache();
+      window.__editToolId = null;
+      openToolDetail(tool.id);
+      render();
+
+      try {
+        if (isSupabaseConfigured()) await sbUpsert('narzedzia', toSnakeNarzedzie(tool));
+        const changes = [];
+        if (prevEmp !== nextEmp || prevSite !== nextSite) {
+          changes.push(`przypisanie: ${prevSite ? `Budowa ${prevSite} (${prevEmp})` : prevEmp} → ${nextSite ? `Budowa ${nextSite} (${nextEmp})` : nextEmp}`);
+        }
+        if (prevStatus !== nextStatus) changes.push(`status: ${prevStatus} → ${nextStatus}`);
+        await logEvent(
+          tool.kodQr,
+          'Edycja danych',
+          nextEmp,
+          nextStatus,
+          changes.length ? `Korekta (${changes.join(', ')})` : 'Korekta danych karty narzędzia',
+          todayISO()
+        );
+      } catch (err) {
+        console.error(err);
+      }
+      showToast('Zapisano zmiany narzędzia');
+    }
+
     function openBatchIssueModal(preselectedIds = null) {
       const ids = Array.isArray(preselectedIds) ? preselectedIds : state.selectedIds;
       const selected = db.narzedzia.filter(t => ids.includes(t.id) && t.status !== 'Likwidacja');
@@ -1557,7 +1750,10 @@
           <div class="drawer-panel space-y-5">
             <div class="flex items-start justify-between gap-3">
               <div><h2 class="text-xl font-bold">${esc(tool.rodzajNazwa)}</h2><p class="text-sm" style="color:var(--secondary)">${esc(tool.kodQr)} · ${esc(tool.firma || DEFAULT_FIRMA)}</p></div>
-              <button class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
+              <div class="flex items-center gap-2">
+                <button type="button" class="btn btn-secondary !px-3 !py-1.5 !text-xs" onclick="openEditToolModal('${esc(tool.id)}')">✏️ Edytuj</button>
+                <button class="btn btn-secondary !px-3 !py-1.5" onclick="closeModal()">✕</button>
+              </div>
             </div>
             <div class="panel p-3.5 grid grid-cols-2 gap-2 text-xs">
               <div><span style="color:var(--secondary)">Nr wewnętrzny:</span> <strong>${esc(tool.nrWewnetrzny || '—')}</strong></div>
